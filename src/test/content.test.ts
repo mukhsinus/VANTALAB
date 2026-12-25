@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASES, DISC_ORDER } from '@/data/cases';
 import { betterFit, FEATURES, HAVE, SERVICES, WHEN } from '@/data/pricing';
-import { deskShot } from '@/data/shots';
+import { deskShot, detailShot, phoneShot } from '@/data/shots';
 import { LANGS, loadDict, localize, splitPath, type Dict } from '@/i18n';
 import { duration, plural } from '@/i18n/format';
 import { composeBrief, type Brief } from '@/lib/brief';
@@ -61,7 +61,15 @@ describe('cases', () => {
       for (const l of LANGS) {
         expect(c.line[l] && c.task[l] && c.built[l], `${c.id} ${l}`).toBeTruthy();
         expect(c.inside[l].length).toBe(c.inside.ru.length);
+        for (const f of c.figures ?? []) expect(f.label[l] && (typeof f.value === 'string' || f.value[l]), `${c.id} ${l}`).toBeTruthy();
       }
+    }
+  });
+  it('show a phone, and a close-up wherever there is a caption for one', () => {
+    for (const c of CASES) {
+      expect(phoneShot(c.id)?.src, c.id).toBeTruthy();
+      expect(!!detailShot(c.id), c.id).toBe(!!c.detail);
+      for (const l of LANGS) if (c.detail) expect(c.detail.title[l] && c.detail.text[l], `${c.id} ${l}`).toBeTruthy();
     }
   });
 });

@@ -275,6 +275,46 @@
 .case-body section:first-child {
   border-top: 0;
 }
+/* Главная функция крупным планом, на подложке цвета проекта. */
+.case-body .case-detail {
+  gap: 0;
+  padding: 0;
+  margin-bottom: clamp(1rem, 2vw, 2rem);
+  border: 0;
+  border-radius: clamp(1.6rem, 2.6vw, 2.6rem);
+  background: color-mix(in oklab, var(--tint) 34%, #fff);
+  overflow: hidden;
+}
+.case-body .case-detail + section {
+  border-top: 0;
+}
+.case-detail-text {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.5rem, 2.4vw, 2.6rem);
+}
+.case-detail-text h2 {
+  font-size: clamp(1.6rem, 2.35vw, 2.4rem);
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+.case-detail-text p {
+  max-width: 30rem;
+}
+.case-detail-shot {
+  --r: clamp(0.9rem, 1.5vw, 1.5rem);
+  padding: 0 0 var(--r) var(--r);
+}
+.case-detail-shot img {
+  display: block;
+  width: 190%;
+  max-width: none;
+  height: auto;
+  border-radius: calc(clamp(1.6rem, 2.6vw, 2.6rem) - var(--r) * 0.72);
+  box-shadow: 0 1.5rem 4rem -1.5rem rgb(0 0 0 / 0.35);
+  transform: translate3d(calc(var(--p, 0) * (-100% + (100vw - 2 * var(--gut) - 2 * var(--r)))), 0, 0);
+}
 .case-big,
 .case-inside {
   font-size: clamp(1.25rem, 2vw, 2rem);
@@ -316,6 +356,13 @@
   .case-figures {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
+  }
+  .case-detail-shot {
+    padding: var(--r) var(--r) var(--r) 0;
+  }
+  .case-detail-shot img {
+    width: 100%;
+    transform: none;
   }
 }
 .want {

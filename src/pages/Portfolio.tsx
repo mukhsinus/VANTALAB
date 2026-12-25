@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLang } from '@/i18n';
 import { duration } from '@/i18n/format';
-import { CASES, host, type Kind } from '@/data/cases';
+import { CASES, siteLabel, type Kind } from '@/data/cases';
 import { A } from '@/lib/nav';
 import { reducedMotion, useMedia } from '@/lib/motion';
 import { track } from '@/lib/track';
@@ -72,8 +72,15 @@ export default function Portfolio() {
                   {t.kinds[c.kind]}, {duration(t, c.term)}
                 </p>
                 <p className="pcase-line">{c.line[lang]}</p>
-                <a href={c.url} target="_blank" rel="noopener" className="link" onClick={() => track('case_live', { id: c.id })}>
-                  {host(c.url)}
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener"
+                  className="link"
+                  aria-label={`${siteLabel(c, t.work.live)}, ${c.name}`}
+                  onClick={() => track('case_live', { id: c.id })}
+                >
+                  {siteLabel(c, t.work.live)}
                   <ArrowOut />
                 </a>
               </div>

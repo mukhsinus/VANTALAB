@@ -23,7 +23,14 @@ export async function openBrowser() {
     throw new Error('Нужен Playwright: npm i -D playwright && npx playwright install chromium');
   }
   return playwright.chromium.launch({
-    args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+    args: [
+      '--use-angle=swiftshader',
+      '--enable-webgl',
+      '--ignore-gpu-blocklist',
+      '--enable-unsafe-swiftshader',
+      // Без этого крупные картинки могут не успеть раскодироваться и остаются на снимке белыми.
+      '--disable-checker-imaging',
+    ],
   });
 }
 

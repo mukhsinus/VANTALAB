@@ -1,42 +1,170 @@
 {
  "bekhzod/desk": [
-  1360,
-  724
+  1600,
+  3282
+ ],
+ "bekhzod/desk-s": [
+  900,
+  1846
+ ],
+ "bekhzod/phone": [
+  640,
+  2368
  ],
  "ecolife/desk": [
-  1360,
-  804
+  1600,
+  4160
+ ],
+ "ecolife/desk-s": [
+  900,
+  2340
+ ],
+ "ecolife/detail": [
+  1600,
+  1000
+ ],
+ "ecolife/detail-s": [
+  900,
+  563
+ ],
+ "ecolife/phone": [
+  640,
+  2368
  ],
  "essenza/desk": [
-  1360,
-  804
+  1600,
+  4160
+ ],
+ "essenza/desk-s": [
+  900,
+  2340
+ ],
+ "essenza/detail": [
+  1600,
+  1000
+ ],
+ "essenza/detail-s": [
+  900,
+  563
+ ],
+ "essenza/phone": [
+  640,
+  2368
  ],
  "karolina/desk": [
-  1360,
-  804
+  1600,
+  3292
+ ],
+ "karolina/desk-s": [
+  900,
+  1852
+ ],
+ "karolina/detail": [
+  1600,
+  1000
+ ],
+ "karolina/detail-s": [
+  900,
+  563
+ ],
+ "karolina/phone": [
+  640,
+  2368
  ],
  "luxlight/desk": [
-  1360,
-  804
+  1600,
+  4160
+ ],
+ "luxlight/desk-s": [
+  900,
+  2340
+ ],
+ "luxlight/phone": [
+  640,
+  2368
  ],
  "manaku/desk": [
-  1360,
-  804
+  1600,
+  4160
+ ],
+ "manaku/desk-s": [
+  900,
+  2340
+ ],
+ "manaku/detail": [
+  1600,
+  1000
+ ],
+ "manaku/detail-s": [
+  900,
+  563
+ ],
+ "manaku/phone": [
+  640,
+  2368
  ],
  "mazzo/desk": [
-  1360,
-  804
+  1600,
+  2528
+ ],
+ "mazzo/desk-s": [
+  900,
+  1422
+ ],
+ "mazzo/phone": [
+  640,
+  2368
  ],
  "medicare/desk": [
-  1360,
-  923
+  1600,
+  4160
+ ],
+ "medicare/desk-s": [
+  900,
+  2340
+ ],
+ "medicare/detail": [
+  1600,
+  1000
+ ],
+ "medicare/detail-s": [
+  900,
+  563
+ ],
+ "medicare/phone": [
+  640,
+  2368
  ],
  "modulbino/desk": [
-  1360,
-  804
+  1600,
+  4160
+ ],
+ "modulbino/desk-s": [
+  900,
+  2340
+ ],
+ "modulbino/phone": [
+  640,
+  2368
  ],
  "pitstop/desk": [
-  1360,
-  804
+  1600,
+  1372
+ ],
+ "pitstop/desk-s": [
+  900,
+  772
+ ],
+ "pitstop/detail": [
+  1600,
+  1000
+ ],
+ "pitstop/detail-s": [
+  900,
+  563
+ ],
+ "pitstop/phone": [
+  640,
+  2368
  ]
 }

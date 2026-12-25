@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { useLang } from '@/i18n';
 import { duration } from '@/i18n/format';
-import { caseById, CASES, FEATURED, host, type Case } from '@/data/cases';
+import { caseById, CASES, FEATURED, siteLabel, type Case } from '@/data/cases';
 import { A } from '@/lib/nav';
 import { clamp, reducedMotion, scrollToTarget, smooth, span, useProgress } from '@/lib/motion';
 import { track } from '@/lib/track';
@@ -136,12 +136,13 @@ export function Work() {
                     </A>
                     <a
                       href={item.url}
+                      aria-label={`${siteLabel(item, t.work.live)}, ${item.name}`}
                       target="_blank"
                       rel="noopener"
                       className="link"
                       onClick={() => track('case_live', { id: item.id })}
                     >
-                      {host(item.url)}
+                      {siteLabel(item, t.work.live)}
                       <ArrowOut />
                     </a>
                   </div>

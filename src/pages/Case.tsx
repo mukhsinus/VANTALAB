@@ -2,8 +2,8 @@ import { useCallback, useRef, type CSSProperties } from 'react';
 import { useParams } from 'react-router-dom';
 import { useLang } from '@/i18n';
 import { duration, plural } from '@/i18n/format';
-import { CASES, caseById, host, type Case } from '@/data/cases';
-import { deskShot, phoneShot } from '@/data/shots';
+import { CASES, caseById, siteLabel, type Case } from '@/data/cases';
+import { deskShot, detailShot, phoneShot } from '@/data/shots';
 import { presetFrom } from '@/lib/brief';
 import { A } from '@/lib/nav';
 import { span, useProgress } from '@/lib/motion';
@@ -37,6 +37,39 @@ function Show({ item }: { item: Case }) {
         <Screens item={item} eager sizes="(min-width: 768px) min(100vw, 100rem), 60vw" />
       </div>
     </div>
+  );
+}
+
+/**
+ * Главная функция проекта крупным планом. На телефоне снимок шире экрана
+ * и проезжает слева направо вместе с прокруткой, чтобы в нём можно было прочитать текст.
+ */
+function Detail({ item }: { item: Case }) {
+  const { lang } = useLang();
+  const root = useRef<HTMLElement>(null);
+  const shot = detailShot(item.id);
+  const draw = useCallback((p: number) => root.current?.style.setProperty('--p', span(p, 0.28, 0.72).toFixed(4)), []);
+  useProgress(root, draw, 'pass');
+  if (!item.detail || !shot) return null;
+  return (
+    <section ref={root} className="case-detail">
+      <Rise className="case-detail-text">
+        <h2 className="t-3">{item.detail.title[lang]}</h2>
+        <p>{item.detail.text[lang]}</p>
+      </Rise>
+      <Rise className="case-detail-shot" delay={120}>
+        <img
+          src={shot.src}
+          srcSet={shot.srcSet}
+          sizes="(min-width: 900px) 60vw, 150vw"
+          width={shot.width}
+          height={shot.height}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </Rise>
+    </section>
   );
 }
 
@@ -75,12 +108,13 @@ function View({ item }: { item: Case }) {
             <Rise className="hero-cta" delay={240}>
               <a
                 href={item.url}
+                aria-label={`${siteLabel(item, t.work.live)}, ${item.name}`}
                 target="_blank"
                 rel="noopener"
                 className="btn"
                 data-own-cta=""
                 onClick={() => track('case_live', { id: item.id })}>
-                {host(item.url)}
+                {siteLabel(item, t.work.live)}
                 <ArrowOut />
               </a>
               <A to="/#estimate" className="btn btn-line" onClick={want}>
@@ -102,6 +136,7 @@ function View({ item }: { item: Case }) {
             <h2 className="t-3">{c.built}</h2>
             <p className="case-big">{item.built[lang]}</p>
           </section>
+          <Detail item={item} />
           <section>
             <h2 className="t-3">{c.inside}</h2>
             <ul className="case-inside">
