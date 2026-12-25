@@ -1,6 +1,7 @@
-# Cloudflare Pages - SPA Routing Configuration
-# Serve index.html for all non-asset routes (allows React Router to handle client-side navigation)
-
-/public/sitemap.xml /sitemap.xml 301
+# Старые адреса. Все страницы сайта теперь лежат готовыми файлами, поэтому общего правила «всё на index.html» нет:
+# неизвестный адрес честно получает 404.
+/cases /portfolio 301
+/cases/:id /portfolio/:id 301
+/contacts /contact 301
+/about /services 301
 /public/* /:splat 301
-/* /index.html 200

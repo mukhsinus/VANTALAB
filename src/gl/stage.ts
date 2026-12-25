@@ -1,0 +1,169 @@
+import atlasUrl from '@/assets/horizon/atlas.webp';
+import { clamp, lerp, reducedMotion } from '@/lib/motion';
+import type { Hit, Horizon, View } from './horizon';
+
+export type { Hit, View };
+export type SceneName = 'hero' | 'top' | 'dive' | 'orbit' | 'edge' | 'contact' | 'lost';
+
+/**
+ * Where the camera stands for each part of the site. `wide` is a desktop, `tall` a phone;
+ * everything in between is interpolated. Offsets are in viewport heights from the centre.
+ */
+export const SCENES: Record<SceneName, { wide: View; tall: View }> = {
+  hero: {
+    wide: { dist: 18, el: 13.5, roll: -19, fov: 1.35, ox: 0.37, oy: 0.08, tiles: 1, gas: 1, exp: 0.62 },
+    tall: { dist: 27, el: 15, roll: -22, fov: 1.35, ox: 0, oy: 0.2, tiles: 1, gas: 1, exp: 0.62 },
+  },
+  top: {
+    wide: { dist: 15.4, el: 74, roll: -4, fov: 1.35, ox: 0, oy: 0, tiles: 1, gas: 1, exp: 0.6 },
+    tall: { dist: 21.5, el: 74, roll: -4, fov: 1.35, ox: 0, oy: 0.02, tiles: 1, gas: 1, exp: 0.6 },
+  },
+  dive: {
+    wide: { dist: 2.25, el: 86, roll: 24, fov: 1.35, ox: 0, oy: 0, tiles: 1, gas: 0.4, exp: 0 },
+    tall: { dist: 2.05, el: 86, roll: 24, fov: 1.35, ox: 0, oy: 0, tiles: 1, gas: 0.4, exp: 0 },
+  },
+  orbit: {
+    wide: { dist: 19, el: 34, roll: 11, fov: 1.35, ox: 0.44, oy: 0.12, tiles: 1, gas: 0.9, exp: 0.5 },
+    tall: { dist: 31, el: 32, roll: 14, fov: 1.35, ox: 0.1, oy: 0.3, tiles: 1, gas: 0.9, exp: 0.42 },
+  },
+  edge: {
+    // The hole rises above the form like a sun above the horizon.
+    wide: { dist: 21, el: 9, roll: -8, fov: 1.35, ox: 0.385, oy: 0.31, tiles: 1, gas: 1, exp: 0.52 },
+    tall: { dist: 29, el: 8, roll: -14, fov: 1.35, ox: 0.02, oy: 0.25, tiles: 1, gas: 1, exp: 0.52 },
+  },
+  contact: {
+    // The same view on the contact page, a little lower: the ring must not run under the menu.
+    wide: { dist: 22, el: 9, roll: -8, fov: 1.35, ox: 0.385, oy: 0.215, tiles: 1, gas: 1, exp: 0.52 },
+    tall: { dist: 29, el: 8, roll: -14, fov: 1.35, ox: 0.02, oy: 0.25, tiles: 1, gas: 1, exp: 0.52 },
+  },
+  lost: {
+    wide: { dist: 10, el: 24, roll: -10, fov: 1.35, ox: 0.37, oy: -0.02, tiles: 0.9, gas: 1, exp: 0.46 },
+    tall: { dist: 17, el: 26, roll: -14, fov: 1.35, ox: 0, oy: 0.215, tiles: 0.9, gas: 1, exp: 0.46 },
+  },
+};
+
+const KEYS: (keyof View)[] = ['dist', 'el', 'roll', 'fov', 'ox', 'oy', 'tiles', 'gas', 'exp'];
+
+export function mixView(a: View, b: View, t: number): View {
+  const out = {} as View;
+  for (const k of KEYS) out[k] = lerp(a[k], b[k], t);
+  // Distance feels even only when it changes geometrically.
+  out.dist = Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), t));
+  return out;
+}
+
+export function scene(name: SceneName): View {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const s = SCENES[name];
+  return mixView(s.tall, s.wide, clamp((aspect - 0.62) / (1.45 - 0.62)));
+}
+
+/** Centre and radius of the shadow on screen, in CSS pixels. */
+export function holeOnScreen(v: View, w: number, h: number) {
+  const sin = Math.min(0.96, (2.598 * Math.sqrt(1 - 1 / v.dist)) / v.dist);
+  return { x: w / 2 + v.ox * h, y: h / 2 - v.oy * h, r: (v.fov * sin * h) / Math.sqrt(1 - sin * sin) };
+}
+
+/**
+ * One black hole for the whole site. Pages do not own it: they only say where to look from,
+ * so moving between pages is a camera flight and never a reload.
+ */
+class Stage {
+  private h: Horizon | null = null;
+  private canvas: HTMLCanvasElement | null = null;
+  private view: View | null = null;
+  private windows = new Set<object>();
+  private lit = new Set<() => void>();
+  private closedAt = -1e9;
+  /** Nobody has been watching for a while: the next look is a cut, not a flight. */
+  cold = false;
+  /** `null` until we know whether this device can draw it. */
+  ok: boolean | null = null;
+
+  /** @param instant the poster is already on screen, so appear exactly as it looks, without ignition */
+  async mount(canvas: HTMLCanvasElement, instant: boolean): Promise<() => void> {
+    this.canvas = canvas;
+    const { Horizon } = await import('./horizon');
+    if (this.canvas !== canvas) return () => undefined;
+    const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+    try {
+      this.h = new Horizon(canvas, this.view ?? scene('hero'), {
+        still: reducedMotion(),
+        low: small || memory <= 4,
+        instant,
+        onLit: () => {
+          this.ok = true;
+          document.documentElement.classList.add('lit');
+          this.lit.forEach(fn => fn());
+          this.lit.clear();
+        },
+      });
+    } catch {
+      this.ok = false;
+      document.documentElement.classList.add('no-gl');
+      return () => undefined;
+    }
+    this.sync();
+    void this.h.load(atlasUrl);
+
+    const resize = () => this.h?.resize();
+    const visible = () => this.sync();
+    const point = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse')
+        this.h?.point((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    document.addEventListener('visibilitychange', visible);
+    window.addEventListener('pointermove', point, { passive: true });
+    return () => {
+      ro.disconnect();
+      document.removeEventListener('visibilitychange', visible);
+      window.removeEventListener('pointermove', point);
+      this.h?.dispose();
+      this.h = null;
+      this.canvas = null;
+    };
+  }
+
+  private sync() {
+    this.h?.setActive(this.windows.size > 0 && !document.hidden);
+  }
+
+  look(view: View, ease?: number) {
+    this.view = view;
+    this.h?.setView(view, this.cold ? Infinity : ease);
+    this.cold = false;
+  }
+
+  /** Sections with a transparent background call this while visible. With none open the GPU rests. */
+  open(id: object) {
+    if (!this.windows.size && performance.now() - this.closedAt > 700) this.cold = true;
+    this.windows.add(id);
+    this.sync();
+  }
+  close(id: object) {
+    this.windows.delete(id);
+    if (!this.windows.size) this.closedAt = performance.now();
+    this.sync();
+  }
+
+  onLit(fn: () => void) {
+    if (this.ok) fn();
+    else this.lit.add(fn);
+    return () => void this.lit.delete(fn);
+  }
+
+  pick(x: number, y: number): Hit | null {
+    return this.h?.pick(x, y) ?? null;
+  }
+  highlight(hit: Hit | null) {
+    this.h?.highlight(hit);
+  }
+  push(dx: number) {
+    this.h?.push(dx);
+  }
+}
+
+export const stage = new Stage();

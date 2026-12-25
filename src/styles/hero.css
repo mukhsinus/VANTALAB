@@ -1,0 +1,233 @@
+/* ───────── Первый экран ───────── */
+.hero {
+  position: relative;
+  height: 340svh;
+}
+.hero-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: clip;
+}
+.no-gl .hero {
+  height: auto;
+}
+
+.poster {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100lvh;
+  overflow: hidden;
+  background: #000;
+}
+.poster img {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  transform: translateX(-50%);
+}
+.lit .poster {
+  visibility: hidden;
+  transition: visibility 0s 0.9s;
+}
+
+.hero-disc {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.hero-disc:active {
+  cursor: grabbing;
+}
+
+.hero-copy {
+  position: absolute;
+  inset: auto 0 0;
+  padding-bottom: clamp(1.5rem, 5vh, 3.25rem);
+  pointer-events: none;
+}
+.hero-copy a {
+  pointer-events: auto;
+}
+
+/* Самая широкая строка: 8,02em по-русски, 7,9em по-узбекски, 6,7em по-английски. */
+.t-mega {
+  --fit: 8.12;
+  font-size: min(calc((100vw - 2 * var(--gut)) / var(--fit)), 7.15vw + 1.35rem, 15.5vh, 8.75rem);
+  line-height: 0.97;
+}
+:lang(en) .t-mega {
+  --fit: 6.9;
+}
+:lang(uz) .t-mega {
+  --fit: 8;
+}
+@media (min-width: 900px) {
+  .t-mega {
+    font-size: min(6.7vw, 13vh, 8.75rem);
+  }
+}
+
+.hero-title .ln {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  animation: stretch 1.25s var(--ease) backwards;
+}
+@keyframes stretch {
+  from {
+    font-stretch: 25%;
+    letter-spacing: 0;
+  }
+}
+
+.hero-sub {
+  display: grid;
+  gap: 1.35rem;
+  margin-top: clamp(1.1rem, 2.6vh, 1.9rem);
+}
+.hero-sub .t-lead {
+  max-width: 33rem;
+  color: rgb(var(--fg) / 0.82);
+}
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+@media (min-width: 900px) {
+  .hero-sub {
+    grid-template-columns: minmax(0, 32rem) auto;
+    align-items: end;
+    justify-content: start;
+    column-gap: clamp(2rem, 4vw, 4.5rem);
+  }
+}
+
+.hero-hint {
+  position: absolute;
+  display: none;
+  color: rgb(var(--fg2));
+  font-size: 0.9375rem;
+  pointer-events: none;
+}
+.hint-fine {
+  display: none;
+}
+@media (min-width: 1280px) and (min-height: 640px) {
+  .hero-hint {
+    display: block;
+    right: var(--gut);
+    bottom: clamp(1.5rem, 5vh, 3.25rem);
+    max-width: 15rem;
+    text-align: right;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .hint-fine {
+    display: inline;
+  }
+  .hint-touch {
+    display: none;
+  }
+}
+
+/* Буквы, которые падают */
+.fall {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.fall span {
+  position: absolute;
+  display: block;
+  text-align: center;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+/* Текст внутри тени */
+.hero-core {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.hero-core a {
+  display: grid;
+  justify-items: center;
+  pointer-events: auto;
+}
+.hero-core .t-num {
+  font-size: min(15.5vh, 24vw);
+  line-height: 0.84;
+}
+.hero-core strong {
+  font-family: var(--display);
+  font-weight: 600;
+  font-stretch: 140%;
+  font-size: min(3.1vh, 5.2vw);
+  letter-spacing: -0.03em;
+  margin-top: 0.55em;
+}
+.core-note {
+  margin-top: 0.4em;
+  font-size: clamp(0.8125rem, 1.75vh, 1.0625rem);
+  line-height: 1.25;
+  color: rgb(var(--fg2));
+}
+@media (max-width: 899px) {
+  .core-note {
+    max-width: 8.5rem;
+    text-wrap: balance;
+  }
+}
+
+.hero-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.hero-tip[data-on='true'] {
+  opacity: 1;
+}
+
+@media (max-width: 899px) {
+  .hero {
+    height: 300svh;
+  }
+  .hero-cta .btn {
+    flex: 1 1 auto;
+  }
+  .hero-copy {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    height: auto;
+  }
+}
