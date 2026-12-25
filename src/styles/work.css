@@ -1,0 +1,352 @@
+/* ───────── Экраны проектов ───────── */
+.screens {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.screen-desk,
+.screen-phone {
+  display: block;
+  overflow: hidden;
+  background: #101114;
+  container-type: size;
+}
+.screen-desk {
+  aspect-ratio: 16 / 10;
+  border-radius: clamp(0.6rem, 1vw, 1rem);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.screen-phone {
+  position: absolute;
+  left: -7%;
+  bottom: -9%;
+  width: 21%;
+  aspect-ratio: 9 / 18.6;
+  border-radius: clamp(0.9rem, 1.9vw, 1.9rem);
+  box-shadow:
+    0 0 0 clamp(4px, 0.42vw, 7px) #08090b,
+    0 0 0 calc(clamp(4px, 0.42vw, 7px) + 1px) rgb(255 255 255 / 0.22),
+    0 2.5rem 4rem rgb(0 0 0 / 0.55);
+}
+.screens picture {
+  display: contents;
+}
+/* Пока первый экран не собрался, картинки ниже не занимают сеть: скрытую картинку браузер не качает. */
+.js:not(.calm) .wheel img {
+  display: none;
+}
+/* Длинный скриншот внутри окна: сдвиг = доля прокрутки × (высота картинки − высота окна). */
+.screen-desk img,
+.screen-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 100cqh;
+  object-fit: cover;
+  object-position: 0 0;
+  max-width: none;
+  transform: translate3d(0, calc(var(--s, 0) * -1 * max(0px, var(--ratio) * 100cqw - 100cqh)), 0);
+}
+
+/* ───────── Работы: колесо, которое поворачивает прокрутка ───────── */
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+.work {
+  padding-top: calc(var(--sec) * 0.75);
+}
+.work-head {
+  display: grid;
+  gap: 1.5rem;
+}
+.work-head .t-lead {
+  max-width: 34rem;
+}
+.work-all {
+  display: flex;
+  padding-block: 2.5rem var(--sec);
+}
+
+.wheel-bg,
+.wheel-dots {
+  display: none;
+}
+.wcase h3 {
+  font-family: var(--display);
+  font-weight: 560;
+  font-stretch: 151%;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.wcase-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.6rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.25rem;
+}
+.facts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.facts dt {
+  font-size: 0.9375rem;
+  color: rgb(var(--fg2));
+}
+.facts dd {
+  font-family: var(--display);
+  font-weight: 600;
+  font-stretch: 130%;
+  font-size: clamp(1.25rem, 1.7vw, 1.7rem);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+/* Узкий экран: лента, которую листают пальцем. Карточки идут по дуге. */
+@media (max-width: 999px) {
+  .wheel {
+    margin-top: 2.5rem;
+  }
+  .wheel-list {
+    display: flex;
+    gap: 1.1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    padding: 1.5rem var(--gut) 0.5rem;
+    scroll-padding-inline: var(--gut);
+    scrollbar-width: none;
+  }
+  .wheel-list::-webkit-scrollbar {
+    display: none;
+  }
+  .wcase {
+    flex: 0 0 min(84vw, 30rem);
+    scroll-snap-align: center;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 1.6rem;
+  }
+  .wcase-view {
+    display: block;
+    transform-origin: 50% 130%;
+  }
+  .wcase-text {
+    display: grid;
+    align-content: start;
+    gap: 1.1rem;
+  }
+  .wcase h3 {
+    font-size: clamp(1.65rem, 7.4vw, 2.6rem);
+  }
+  .wcase-text p {
+    color: rgb(var(--fg2));
+  }
+  .wcase .screens {
+    padding: 0;
+  }
+  .wcase .screen-desk {
+    aspect-ratio: 4 / 4.4;
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 3rem 5rem -2rem color-mix(in srgb, var(--tint) 55%, transparent);
+  }
+  .wcase .screen-desk img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: 0 0;
+    transform: none;
+  }
+  .wcase .screen-phone {
+    left: auto;
+    right: 7%;
+    bottom: -5%;
+    width: 43%;
+    border-radius: 1.6rem;
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .wcase-view {
+        animation: arc linear both;
+        animation-timeline: view(inline);
+      }
+      .wcase .screen-phone img {
+        animation: peek linear both;
+        animation-timeline: view(inline);
+      }
+    }
+  }
+}
+@keyframes arc {
+  0% {
+    transform: rotate(9deg) translateY(1.5rem);
+  }
+  50% {
+    transform: none;
+  }
+  100% {
+    transform: rotate(-9deg) translateY(1.5rem);
+  }
+}
+@keyframes peek {
+  0%,
+  38% {
+    transform: none;
+  }
+  100% {
+    transform: translate3d(0, calc(-0.8 * max(0px, var(--ratio) * 100cqw - 100cqh)), 0);
+  }
+}
+
+/* Широкий экран без анимаций: спокойный список. */
+@media (min-width: 1000px) {
+  .wcase {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 4vw;
+    align-items: center;
+    padding: 4rem var(--gut);
+    max-width: 108rem;
+    margin-inline: auto;
+  }
+  .wcase h3 {
+    font-size: clamp(2.2rem, 4.3vw, 5rem);
+  }
+  .wcase-text {
+    display: grid;
+    gap: clamp(1.1rem, 2.6vh, 1.75rem);
+  }
+  .wcase-text > p {
+    font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+    color: rgb(var(--fg2));
+    max-width: 27rem;
+  }
+}
+
+@media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  .js .wheel {
+    --w: min(55vw, 112svh, 72rem);
+    --r: 86vw;
+    height: calc(var(--n) * 82svh + 100svh);
+    transition: --tint 0.9s linear;
+  }
+  .js .wheel-pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+  .js .wheel-bg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    -webkit-mask: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+    mask: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  }
+  .wheel-glow {
+    position: absolute;
+    right: -22vw;
+    top: 50%;
+    width: 100vw;
+    aspect-ratio: 1;
+    transform: translateY(-50%);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 38%, transparent), transparent);
+    opacity: 0.75;
+  }
+  .wheel-orbit {
+    position: absolute;
+    top: 50%;
+    right: calc(var(--gut) + var(--w) / 2 - 2 * var(--r));
+    width: calc(2 * var(--r));
+    height: calc(2 * var(--r));
+    transform: translateY(-50%);
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .js .wcase {
+    position: absolute;
+    inset: 0;
+    display: block;
+    max-width: none;
+    padding: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .js .wcase:first-child {
+    visibility: visible;
+  }
+  .js .wcase-text {
+    position: absolute;
+    left: max(var(--gut), calc((100vw - 108rem) / 2 + var(--gut)));
+    top: 50%;
+    width: calc(100vw - var(--w) - 2.6 * var(--gut) - var(--w) * 0.05);
+    transform: translateY(calc(-50% + var(--d, 0) * 7rem));
+    opacity: var(--k, 1);
+  }
+  .js .wcase[data-active='true'] .wcase-text,
+  .js .wcase[data-active='true'] .wcase-view {
+    pointer-events: auto;
+  }
+  .js .wcase[data-active='true'] {
+    z-index: 2;
+  }
+  /* Карточка сидит на ободе: сдвигаемся в центр колеса, поворачиваем, возвращаемся на обод. */
+  .js .wcase-view {
+    position: absolute;
+    right: var(--gut);
+    top: 50%;
+    width: var(--w);
+    margin-top: calc(var(--w) * -0.3125);
+    transform: translateX(var(--r)) rotate(calc(var(--a, 0deg) * -1)) translateX(calc(var(--r) * -1));
+  }
+  .js .wcase .screen-desk {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 4rem 7rem -2.5rem color-mix(in srgb, var(--tint) 45%, #000);
+  }
+  .js .wcase .screen-phone {
+    transform: rotate(calc(var(--a, 0deg) * -0.55));
+    transform-origin: 50% 100%;
+  }
+  .js .wheel-dots {
+    position: absolute;
+    left: max(var(--gut), calc((100vw - 108rem) / 2 + var(--gut)));
+    bottom: clamp(1.25rem, 4vh, 2.5rem);
+    z-index: 3;
+    display: flex;
+    gap: 0.25rem;
+    margin-left: -0.5rem;
+  }
+  .wheel-dots button {
+    padding: 0.9rem 0.5rem;
+  }
+  .wheel-dots span {
+    display: block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 1rem;
+    background: rgb(var(--fg) / 0.35);
+    transition:
+      width 0.6s var(--ease),
+      background-color 0.4s;
+  }
+  .wheel-dots button:hover span {
+    background: rgb(var(--fg) / 0.7);
+  }
+  .wheel-dots button[aria-current='true'] span {
+    width: 2.25rem;
+    background: rgb(var(--fg));
+  }
+}

@@ -1,0 +1,51 @@
+/* Свои сабсеты: русский, узбекский, латиница. Вариативные, поэтому один файл вместо девяти. */
+@font-face {
+  font-family: 'Flex';
+  src: url('../assets/fonts/flex-cyrillic.woff2') format('woff2');
+  font-weight: 300 900;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  unicode-range: U+0401, U+040E, U+0410-044F, U+0451, U+045E, U+0490-04FF, U+2116;
+}
+@font-face {
+  font-family: 'Flex';
+  src: url('../assets/fonts/flex-latin.woff2') format('woff2');
+  font-weight: 300 900;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+02BB-02BC, U+2009, U+2013-2014, U+2018-201E, U+2022, U+2026, U+202F, U+20AC,
+    U+2190-2193, U+2197, U+2212, U+2248, U+2264-2265;
+}
+@font-face {
+  font-family: 'Golos';
+  src: url('../assets/fonts/golos-cyrillic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0401, U+040E, U+0410-044F, U+0451, U+045E, U+0490-04FF, U+2116;
+}
+@font-face {
+  font-family: 'Golos';
+  src: url('../assets/fonts/golos-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+02BB-02BC, U+2009, U+2013-2014, U+2018-201E, U+2022, U+2026, U+202F, U+20AC,
+    U+2190-2193, U+2197, U+2212, U+2248, U+2264-2265;
+}
+
+/* Запасные шрифты подогнаны по ширине: пока грузятся свои, текст не прыгает. */
+@font-face {
+  font-family: 'Flex Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  size-adjust: 111%;
+  ascent-override: 84%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Golos Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 107%;
+  ascent-override: 91%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}

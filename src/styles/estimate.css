@@ -1,0 +1,339 @@
+/* ───────── Расчёт: слева отмечаете, справа пишется сообщение ───────── */
+.est-grid {
+  display: grid;
+  gap: 2.5rem;
+}
+.est-pick {
+  display: grid;
+  align-content: start;
+  gap: clamp(2.25rem, 3.6vw, 3.25rem);
+}
+.est-pick legend {
+  margin-bottom: 1.1rem;
+}
+.kinds {
+  display: grid;
+  gap: 0.6rem;
+}
+.kind {
+  cursor: pointer;
+}
+.kind > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.05rem 1.35rem;
+  border-radius: 1.35rem;
+  background: rgb(255 255 255 / 0.85);
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    transform 0.6s var(--ease);
+}
+.kind strong {
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+.kind small {
+  font-size: 1rem;
+  color: rgb(var(--fg2));
+  white-space: nowrap;
+}
+.kind input:checked + span {
+  background: rgb(var(--fg));
+  color: rgb(var(--bg));
+}
+.kind input:checked + span small {
+  color: rgb(var(--bg) / 0.72);
+}
+.kind input:focus-visible + span {
+  outline: 2px solid rgb(var(--fg));
+  outline-offset: 3px;
+}
+.kind:active > span {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .kind:hover > span {
+    background: #fff;
+  }
+  .kind:hover input:checked + span {
+    background: rgb(var(--fg));
+  }
+}
+.est-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.1rem;
+  margin-top: 1.1rem;
+  color: rgb(var(--fg2));
+  animation: line-in 0.7s var(--ease);
+}
+.est-tip .link {
+  color: rgb(var(--fg));
+}
+
+.est-panel {
+  display: grid;
+  border-radius: clamp(1.6rem, 2.6vw, 2.4rem);
+  background: #000;
+  overflow: hidden;
+}
+.est-panel header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.15rem 1.4rem;
+  border-bottom: 1px solid rgb(var(--line) / var(--line-a));
+}
+.est-panel header > span:last-child {
+  display: grid;
+  line-height: 1.3;
+}
+.est-panel header small {
+  font-size: 0.9375rem;
+  color: rgb(var(--fg2));
+}
+.est-face {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+}
+.est-face svg {
+  width: 1.6rem;
+}
+.est-face::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #46d17c;
+  box-shadow: 0 0 0 2.5px #000;
+}
+.est-chat {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 13.5rem;
+  padding: 1.25rem 1.4rem;
+  background: radial-gradient(120% 90% at 85% 110%, rgb(60 105 160 / 0.42), transparent 70%);
+}
+.est-empty {
+  margin-block: auto;
+  max-width: 19rem;
+  color: rgb(var(--fg2));
+}
+.bubble {
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 0.8rem 1.1rem 0.85rem;
+  border-radius: 1.25rem 1.25rem 0.35rem 1.25rem;
+  background: #2b5f93;
+  color: #fff;
+  line-height: 1.42;
+  animation: bubble 0.6s var(--ease);
+  transform-origin: 100% 100%;
+}
+.bubble > span {
+  display: block;
+  animation: line-in 0.6s var(--ease);
+}
+@keyframes bubble {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+@keyframes line-in {
+  from {
+    transform: translateY(0.75rem);
+    opacity: 0;
+  }
+}
+.est-sum {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.35rem 1.4rem 1.5rem;
+  border-top: 1px solid rgb(var(--line) / var(--line-a));
+}
+.est-sum dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem 2rem;
+}
+.est-sum dt {
+  font-size: 0.9375rem;
+  color: rgb(var(--fg2));
+}
+.est-sum dd {
+  font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+.est-sum dd.t-num {
+  font-size: clamp(2.2rem, 3.1vw, 3.1rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.est-sum dd i {
+  font-style: normal;
+  font-family: var(--text);
+  font-stretch: 100%;
+  font-weight: 500;
+  font-size: 1.125rem;
+  letter-spacing: 0;
+}
+.est-dash {
+  color: rgb(var(--fg3));
+}
+.est-send {
+  width: 100%;
+}
+.est-sum form {
+  display: grid;
+  gap: 0.5rem;
+}
+.est-sum form label {
+  font-size: 0.9375rem;
+  color: rgb(var(--fg2));
+}
+.est-line {
+  position: relative;
+}
+.est-line input {
+  width: 100%;
+  height: 3.4rem;
+  padding-inline: 1.3rem 3.9rem;
+  border-radius: 999px;
+  border: 1.5px solid rgb(var(--line) / 0.3);
+  background: transparent;
+  color: inherit;
+  outline: none;
+  transition: border-color 0.25s;
+}
+.est-line input::placeholder {
+  color: rgb(var(--fg3));
+  opacity: 1;
+}
+.est-line input:focus {
+  border-color: rgb(var(--fg));
+}
+.est-line input[aria-invalid='true'] {
+  border-color: #ff7285;
+}
+.est-line button {
+  position: absolute;
+  right: 0.35rem;
+  top: 0.35rem;
+  display: grid;
+  place-content: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 50%;
+  background: rgb(var(--fg) / 0.14);
+  transition: background-color 0.25s;
+}
+.est-line button:hover {
+  background: rgb(var(--fg) / 0.28);
+}
+.est-line button svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.est-need {
+  font-size: 0.9375rem;
+  color: #ff98a5;
+}
+.est-need .link {
+  color: rgb(var(--fg));
+}
+.est-ok {
+  display: flex;
+  gap: 0.9rem;
+  color: rgb(var(--fg2));
+  animation: line-in 0.7s var(--ease);
+}
+.est-ok strong {
+  display: block;
+  color: rgb(var(--fg));
+}
+.est-ok > svg {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0.55rem;
+  border-radius: 50%;
+  background: #46d17c;
+  color: #000;
+}
+.est-note {
+  font-size: 0.9375rem;
+  color: rgb(var(--fg3));
+}
+
+/* Телефон: цена и отправка всегда под рукой, пока отмечаете. */
+.est-bar {
+  position: sticky;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.55rem 0.55rem 1.5rem;
+  border-radius: 999px;
+  background: #000;
+  box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 0.35);
+  animation: line-in 0.7s var(--ease);
+}
+.est-bar > span {
+  display: grid;
+  line-height: 1.2;
+}
+.est-bar strong {
+  font-family: var(--display);
+  font-weight: 600;
+  font-stretch: 130%;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+}
+.est-bar small {
+  font-size: 0.875rem;
+  color: rgb(var(--fg2));
+}
+.est-bar .btn {
+  min-height: 3rem;
+  padding-inline: 1.3rem;
+}
+
+@media (min-width: 640px) {
+  .kinds {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1000px) {
+  .est-bar {
+    display: none;
+  }
+  .est-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 5vw;
+    align-items: start;
+  }
+  .est-panel {
+    position: sticky;
+    top: max(1.5rem, calc((100svh - 41rem) / 2));
+  }
+}

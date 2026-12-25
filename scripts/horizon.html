@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Служебная страница для scripts/capture.mjs: один кадр чёрной дыры в нужном размере. В сборку не попадает. -->
+<meta charset="utf-8" />
+<style>
+  body {
+    margin: 0;
+    background: #000;
+    overflow: hidden;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+<canvas></canvas>
+<script type="module">
+  import atlas from '/src/assets/horizon/atlas.webp?url';
+  import { Horizon } from '/src/gl/horizon.ts';
+  import { SCENES } from '/src/gl/stage.ts';
+  const q = new URLSearchParams(location.search);
+  try {
+    const h = new Horizon(document.querySelector('canvas'), SCENES[q.get('scene')][q.get('shape')], { still: true });
+    await h.load(atlas);
+    document.title = 'ready';
+  } catch (e) {
+    console.error(e);
+    document.title = 'error';
+  }
+</script>
