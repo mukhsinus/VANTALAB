@@ -174,9 +174,9 @@ function OneButton() {
   }, [on, words.length]);
   return (
     <div ref={ref} className="same-box">
-      <A to="/#estimate" className="same" aria-label={t.cta.estimate}>
+      <A to="/#estimate" className="same" tabIndex={-1} aria-hidden="true">
         {words.map((w, k) => (
-          <span key={w} data-on={k === i} data-long={w.length > 12} aria-hidden="true">
+          <span key={w} data-on={k === i} data-long={w.length > 12}>
             {w}
           </span>
         ))}

@@ -42,7 +42,7 @@ function Langs({ onPick }: { onPick?: () => void }) {
 export function Header() {
   const { t, path } = useLang();
   const [open, setOpen] = useState(false);
-  const bar = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const cta = useRef<HTMLAnchorElement>(null);
   const burger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -81,8 +81,8 @@ export function Header() {
   }, [open]);
 
   return (
-    <>
-      <header ref={bar} className="top" data-hidden="false" data-open={open}>
+    <header className="contents">
+      <div ref={bar} className="top" data-hidden="false" data-open={open}>
         <A to="/" className="brand" aria-label="VANTA LAB">
           <Mark className="brand-mark" />
           <span>VANTA LAB</span>
@@ -112,7 +112,7 @@ export function Header() {
             <span />
           </button>
         </div>
-      </header>
+      </div>
       <A ref={cta} to="/#estimate" className="top-cta top-button" data-hidden="false" data-tone="night">
         {t.nav.estimate}
       </A>
@@ -148,6 +148,6 @@ export function Header() {
           <Langs onPick={() => setOpen(false)} />
         </div>
       </div>
-    </>
+    </header>
   );
 }

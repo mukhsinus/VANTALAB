@@ -35,7 +35,7 @@ export function MobileBar() {
   }, [path]);
 
   return (
-    <div className="mbar" data-show={show} {...inert(!show)}>
+    <aside className="mbar" aria-label={t.cta.estimate} data-show={show} {...inert(!show)}>
       <A to="/#estimate" className="btn">
         {t.cta.estimate}
       </A>
@@ -49,6 +49,6 @@ export function MobileBar() {
       >
         <Telegram />
       </a>
-    </div>
+    </aside>
   );
 }
