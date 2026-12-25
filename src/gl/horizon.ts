@@ -24,9 +24,26 @@ const TAU = Math.PI * 2;
 const ATLAS_COLS = 5;
 const TILE_W = 512;
 const TILE_H = 320;
+/** The moment the posters were taken at. The live scene starts from the same one. */
+const START = { time: 14, spin: [0.35, 1.1] as const };
+/** How many unfinished frames the GPU may have at once. */
+const AHEAD = 4;
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/** A phone on a bad network drops a request now and then: ask again before giving up. */
+async function download(url: string, tries = 3): Promise<Blob> {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return await r.blob();
+  } catch (e) {
+    if (tries < 2) throw e;
+    await new Promise(r => setTimeout(r, 1500));
+    return download(url, tries - 1);
+  }
+}
 
 function noisePixels(size: number) {
   let seed = 7;
@@ -86,8 +103,9 @@ export class Horizon {
   private ease = 5;
   private raf = 0;
   private last = 0;
-  private time = 14;
-  private spin: [number, number] = [0.35, 1.1];
+  private drawn = 0;
+  private time = START.time;
+  private spin: [number, number] = [...START.spin];
   private spinVel = 0;
   private mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   private hot = { ring: 0, layer: -1, k: 0, on: false };
@@ -97,15 +115,26 @@ export class Horizon {
   private active = false;
   private still: boolean;
   private scale = 1;
-  private slow = { n: 0, sum: 0, cuts: 0, judged: false };
+  private slow = { dt: [] as number[], sum: 0, busy: 0, cuts: 0, judged: false };
+  /** Frames handed to the GPU and not finished yet, oldest first. */
+  private queue: WebGLSync[] = [];
+  /** This driver never says that a frame is done. */
+  private mute = false;
   private disposed = false;
   private instant: boolean;
+  /** Counts lost contexts, so that an upload started before the loss cannot report success after it. */
+  private life = 0;
+  private shown = false;
+  private warm = false;
+  /** 0 is standing still as on the poster, 1 is full speed. */
+  private pace = 1;
   private onLit?: () => void;
+  private onDark?: () => void;
 
   constructor(
     private canvas: HTMLCanvasElement,
     view: View,
-    opts: { still?: boolean; low?: boolean; instant?: boolean; onLit?: () => void } = {},
+    opts: { still?: boolean; low?: boolean; instant?: boolean; onLit?: () => void; onDark?: () => void } = {},
   ) {
     const gl = canvas.getContext('webgl2', {
       alpha: false,
@@ -119,8 +148,12 @@ export class Horizon {
     this.low = opts.low ?? false;
     this.still = opts.still ?? false;
     this.instant = opts.instant ?? false;
-    if (this.instant) this.lit = 1;
+    if (this.instant) {
+      this.lit = 1;
+      this.pace = 0;
+    }
     this.onLit = opts.onLit;
+    this.onDark = opts.onDark;
     this.cur = { ...view };
     this.goal = { ...view };
     canvas.addEventListener('webglcontextlost', this.onLost);
@@ -133,12 +166,20 @@ export class Horizon {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.prog = null;
-    this.hasTiles = false;
+    this.life++;
+    this.queue = [];
+    this.hasTiles = this.shown = this.warm = false;
+    this.tilesReady = 0;
+    // The poster is back in front, so the scene has to come back from the same moment.
+    this.time = START.time;
+    this.spin = [...START.spin];
+    if (this.instant) this.pace = 0;
+    this.onDark?.();
   };
 
   private onRestored = () => {
     this.build();
-    if (this.atlas) void this.load(this.atlas);
+    if (this.atlas) this.load(this.atlas).catch(() => undefined);
   };
 
   /** Compiles off the main thread where the driver allows it, so the page never janks. */
@@ -208,8 +249,8 @@ export class Horizon {
   /** Uploads the project tiles one per frame, then fades them in over the gas. */
   async load(url: string) {
     this.atlas = url;
-    const blob = await fetch(url).then(r => r.blob());
-    const bmp = await createImageBitmap(blob);
+    const { life } = this;
+    const bmp = await createImageBitmap(await download(url));
     const until = (ok: () => boolean) =>
       new Promise<void>(res => {
         const tick = () => (ok() || this.disposed ? res() : requestAnimationFrame(tick));
@@ -224,40 +265,47 @@ export class Horizon {
     const sw = bmp.width / ATLAS_COLS;
     const sh = bmp.height / (LAYERS / ATLAS_COLS);
     for (let i = 0; i < LAYERS; i++) {
-      if (this.disposed) return;
+      if (this.disposed || life !== this.life) return;
       x.drawImage(bmp, (i % ATLAS_COLS) * sw, Math.floor(i / ATLAS_COLS) * sh, sw, sh, 0, 0, TILE_W, TILE_H);
       gl.activeTexture(gl.TEXTURE0);
       gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TILE_W, TILE_H, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
       if (!this.still) await new Promise(r => requestAnimationFrame(r));
     }
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     bmp.close();
+    if (this.disposed || life !== this.life) return;
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     this.hasTiles = true;
     this.wake();
   }
 
   resize = () => {
+    // A resized canvas is empty until the next draw. Fill it now, or the page would blink black.
+    if (this.fit() && this.prog && this.active) this.draw();
+    this.wake();
+  };
+
+  /** Matches the canvas to its box and to the resolution this GPU can afford. True when it had to change. */
+  private fit() {
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h) return false;
     const budget = this.low ? 0.85e6 : 2.3e6;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const s = Math.min(dpr, Math.sqrt(budget / (w * h))) * this.scale;
     const W = Math.round(w * s);
     const H = Math.round(h * s);
-    if (this.canvas.width !== W || this.canvas.height !== H) {
-      this.canvas.width = W;
-      this.canvas.height = H;
-      this.gl.viewport(0, 0, W, H);
-    }
-    this.wake();
-  };
+    if (this.canvas.width === W && this.canvas.height === H) return false;
+    this.canvas.width = W;
+    this.canvas.height = H;
+    this.gl.viewport(0, 0, W, H);
+    return true;
+  }
 
   /** `ease` is how eagerly the camera follows: ~9 for scroll, ~2.4 for a flight between pages. */
   setView(v: Partial<View>, ease = 9) {
     Object.assign(this.goal, v);
     this.ease = ease;
-    if (this.still || ease === Infinity) Object.assign(this.cur, this.goal);
+    if (this.still || this.covered || ease === Infinity) Object.assign(this.cur, this.goal);
     this.wake();
   }
 
@@ -290,29 +338,53 @@ export class Horizon {
       this.lit = 1;
       this.tilesReady = this.hasTiles ? 1 : 0;
       this.draw();
-      if (this.hasTiles || !this.instant) {
-        this.onLit?.();
-        this.onLit = undefined;
-      }
+      this.show();
       return;
     }
     if (!this.active) return;
+    if (this.covered) {
+      // One frame lets the driver warm up while the pictures are still on their way.
+      if (!this.warm) this.draw();
+      this.warm = true;
+      return;
+    }
     this.last = 0;
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  /** The poster is still in front: nobody sees the canvas, so the clock and the camera wait. */
+  private get covered() {
+    return this.instant && !this.hasTiles;
+  }
+
+  /** True while the GPU has enough to do: one more frame would only put the picture further behind the finger. */
+  private behind(now: number) {
+    const { gl, queue } = this;
+    while (queue.length && gl.getSyncParameter(queue[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(queue.shift()!);
+    if (queue.length < AHEAD) return false;
+    if (now - this.drawn < 4000) return true;
+    this.mute = true;
+    queue.length = 0;
+    return false;
   }
 
   private frame = (now: number) => {
     this.raf = 0;
     if (!this.active || this.disposed || !this.prog) return;
+    this.raf = requestAnimationFrame(this.frame);
+    if (this.behind(now)) return;
     const raw = this.last ? (now - this.last) / 1000 : 1 / 60;
-    this.last = now;
+    this.last = this.drawn = now;
     const dt = Math.min(raw, 0.05);
     this.govern(raw);
 
-    this.time += dt;
+    // The still picture comes to life gradually, so the change from the poster cannot be seen.
+    this.pace = Math.min(1, this.pace + dt / 1.8);
+    const flow = dt * this.pace * this.pace * (3 - 2 * this.pace);
+    this.time += flow;
     this.spinVel *= Math.exp(-dt * 1.5);
-    this.spin[0] = mod(this.spin[0] - dt * (0.042 + this.spinVel), TAU);
-    this.spin[1] = mod(this.spin[1] - dt * (0.075 + this.spinVel * 1.35), TAU);
+    this.spin[0] = mod(this.spin[0] - flow * 0.042 - dt * this.spinVel, TAU);
+    this.spin[1] = mod(this.spin[1] - flow * 0.075 - dt * this.spinVel * 1.35, TAU);
 
     const k = 1 - Math.exp(-dt * this.ease);
     for (const key of KEYS) this.cur[key] += (this.goal[key] - this.cur[key]) * k;
@@ -324,31 +396,57 @@ export class Horizon {
     if (this.hasTiles) this.tilesReady = this.instant ? 1 : Math.min(1, this.tilesReady + dt / 1.1);
 
     this.draw();
-    // A poster is waiting to be replaced: do it only when the picture is complete.
-    if (this.onLit && (this.hasTiles || !this.instant)) {
-      this.onLit();
-      this.onLit = undefined;
-    }
-    this.raf = requestAnimationFrame(this.frame);
+    const { gl } = this;
+    const done = this.mute ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (done) this.queue.push(done);
+    this.show();
   };
+
+  /**
+   * A poster is waiting to be replaced: do it only when the picture is complete, and when the GPU has
+   * really finished it. A weak phone can spend seconds on the first frame after it was asked for one.
+   */
+  private show() {
+    if (this.shown || this.covered) return;
+    this.shown = true;
+    const { gl, life } = this;
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    const until = performance.now() + 4000;
+    const check = () => {
+      if (this.disposed || life !== this.life) return;
+      if (done && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < until) {
+        requestAnimationFrame(check);
+        return;
+      }
+      gl.deleteSync(done);
+      this.onLit?.();
+    };
+    requestAnimationFrame(check);
+  }
 
   /** Drops resolution, never frame rate: the picture stays fluid on weak GPUs. */
   private govern(dt: number) {
     const s = this.slow;
-    if (dt > 0.4) return;
-    s.n++;
+    if (!this.shown || s.cuts > 4) return;
+    s.dt.push(dt);
     s.sum += dt;
+    if (this.queue.length) s.busy++;
+    const n = s.dt.length;
     // The first verdict comes early: a weak GPU should not stutter for seconds before it is noticed.
-    if (s.n < (s.judged ? 45 : 14)) return;
-    s.judged = true;
-    const avg = s.sum / s.n;
-    s.n = 0;
-    s.sum = 0;
-    if (avg > 0.0235 && s.cuts < 5) {
+    if (n < (s.judged ? 45 : 14) && (n < 6 || s.sum < 1)) return;
+    // The longest frames are the page being busy with something else.
+    const even = s.dt.sort((a, b) => a - b).slice(0, Math.floor(n * 0.75));
+    const avg = even.reduce((a, b) => a + b, 0) / even.length;
+    // An even 30 frames with an idle GPU is a battery saver: fewer pixels would not make it any faster.
+    if (avg > 0.045 || (avg > 0.021 && s.busy > n / 2)) {
       s.cuts++;
-      this.scale *= avg > 0.07 ? 0.5 : avg > 0.04 ? 0.66 : 0.82;
-      this.resize();
+      this.scale = Math.max(0.35, this.scale * (avg > 0.07 ? 0.5 : avg > 0.04 ? 0.66 : 0.82));
+      this.fit();
     }
+    s.dt = [];
+    s.sum = s.busy = 0;
+    s.judged = true;
   }
 
   private pose() {

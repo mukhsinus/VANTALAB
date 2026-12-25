@@ -73,7 +73,6 @@ class Stage {
   private canvas: HTMLCanvasElement | null = null;
   private view: View | null = null;
   private windows = new Set<object>();
-  private lit = new Set<() => void>();
   private closedAt = -1e9;
   /** Nobody has been watching for a while: the next look is a cut, not a flight. */
   cold = false;
@@ -95,8 +94,11 @@ class Stage {
         onLit: () => {
           this.ok = true;
           document.documentElement.classList.add('lit');
-          this.lit.forEach(fn => fn());
-          this.lit.clear();
+        },
+        // The GPU dropped the scene, as phones do to a page in the background. The poster covers until it is back.
+        onDark: () => {
+          this.ok = null;
+          document.documentElement.classList.remove('lit');
         },
       });
     } catch {
@@ -105,7 +107,8 @@ class Stage {
       return () => undefined;
     }
     this.sync();
-    void this.h.load(atlasUrl);
+    // If the pictures cannot be downloaded at all, the poster simply stays.
+    this.h.load(atlasUrl).catch(() => undefined);
 
     const resize = () => this.h?.resize();
     const visible = () => this.sync();
@@ -147,12 +150,6 @@ class Stage {
     this.windows.delete(id);
     if (!this.windows.size) this.closedAt = performance.now();
     this.sync();
-  }
-
-  onLit(fn: () => void) {
-    if (this.ok) fn();
-    else this.lit.add(fn);
-    return () => void this.lit.delete(fn);
   }
 
   pick(x: number, y: number): Hit | null {
