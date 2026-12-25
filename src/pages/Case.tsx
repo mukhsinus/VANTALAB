@@ -73,7 +73,13 @@ function View({ item }: { item: Case }) {
               </div>
             </Rise>
             <Rise className="hero-cta" delay={240}>
-              <a href={item.url} target="_blank" rel="noopener" className="btn" onClick={() => track('case_live', { id: item.id })}>
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener"
+                className="btn"
+                data-own-cta=""
+                onClick={() => track('case_live', { id: item.id })}>
                 {host(item.url)}
                 <ArrowOut />
               </a>
@@ -123,7 +129,7 @@ function View({ item }: { item: Case }) {
           </section>
         </div>
         <div className="wrap">
-          <div className="want night">
+          <div className="want night" data-own-cta="">
             <Pull>{c.want}</Pull>
             <p>{c.wantText}</p>
             <A to="/#estimate" className="btn" onClick={want}>

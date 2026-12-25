@@ -117,7 +117,8 @@ console.log('✓ диск');
 await Promise.all(
   [
     ['wide', 2400, 1030, 0.64],
-    ['tall', 868, 1356, 0.62],
+    // Квадрат: телефон берёт середину, планшет в книжной ориентации видит кадр целиком.
+    ['tall', 1356, 1356, 0.62],
   ].map(async ([name, width, height, quality]) => {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(`${site.url}/scripts/horizon.html?scene=hero&shape=${name}`);

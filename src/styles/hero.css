@@ -1,6 +1,8 @@
 /* ───────── Первый экран ───────── */
 .hero {
   position: relative;
+}
+.js .hero {
   height: 340svh;
 }
 .hero-pin {
@@ -10,16 +12,14 @@
   min-height: 34rem;
   overflow: clip;
 }
-.no-gl .hero {
-  height: auto;
-}
-
 .poster {
   position: absolute;
   inset: 0 0 auto;
   height: 100lvh;
   overflow: hidden;
   background: #000;
+  --k: 1;
+  --lift: 0;
 }
 .poster img {
   position: absolute;
@@ -28,7 +28,15 @@
   width: auto;
   max-width: none;
   height: 100%;
-  transform: translateX(-50%);
+  transform: translate(-50%, calc(var(--lift) * -100svh)) scale(var(--k));
+  transform-origin: 50% 30%;
+}
+/* Очень низкий телефон: диск поднимается и уменьшается, чтобы не спорить с заголовком. */
+@media (max-aspect-ratio: 1/1) and (max-height: 625px) {
+  .poster {
+    --k: 0.86;
+    --lift: 0.05;
+  }
 }
 .lit .poster {
   visibility: hidden;
@@ -215,7 +223,7 @@
 }
 
 @media (max-width: 899px) {
-  .hero {
+  .js .hero {
     height: 300svh;
   }
   .hero-cta .btn {
@@ -226,8 +234,49 @@
   }
 }
 
+/* Телефон: главная кнопка и круглая Telegram в один ряд, как в нижней панели. Место отдаём диску. */
+@media (max-width: 599px) {
+  .hero-sub .hero-cta {
+    flex-wrap: nowrap;
+  }
+  .hero-sub .btn {
+    padding-inline: 0.6rem;
+    white-space: nowrap;
+  }
+  .hero-cta .hero-tg {
+    flex: none;
+    width: 3.5rem;
+    padding: 0;
+    background: #2aabee;
+    color: #fff;
+    box-shadow: none;
+  }
+  .hero-tg svg {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .hero-tg span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* Погружение заканчивается темнотой. Работы поднимаются прямо из неё, пустого экрана между ними нет. */
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.no-gl) .hero + .work {
+    margin-top: -66svh;
+    background: linear-gradient(transparent, #000 34svh);
+  }
+}
+
+/* Без WebGL и с выключенными анимациями это один спокойный экран. */
+.no-gl.js .hero {
+  height: auto;
+}
 @media (prefers-reduced-motion: reduce) {
-  .hero {
+  .js .hero {
     height: auto;
   }
 }

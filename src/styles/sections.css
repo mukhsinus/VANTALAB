@@ -1232,3 +1232,8 @@ html:not(.js) .faq-body {
     background: rgb(var(--fg));
   }
 }
+@media (max-width: 400px) {
+  .chip > span {
+    padding-inline: 0.9rem;
+  }
+}

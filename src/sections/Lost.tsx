@@ -7,7 +7,7 @@ export function Lost() {
   const { t } = useLang();
   return (
     <PageHead title={t.notFound.title} lead={t.notFound.text} scene="lost" tall>
-      <div className="hero-cta">
+      <div className="hero-cta" data-own-cta="">
         <A to="/" className="btn">
           {t.notFound.home}
         </A>

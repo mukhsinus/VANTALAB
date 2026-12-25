@@ -15,8 +15,8 @@ import posterTall from '@/assets/horizon/poster-tall.webp';
 const FALL = 0.44;
 const HOLD = 0.68;
 
-function cameraAt(p: number): View {
-  if (p <= FALL) return mixView(scene('hero'), scene('top'), smooth(span(p, 0.015, FALL)));
+function cameraAt(p: number, start: View): View {
+  if (p <= FALL) return mixView(start, scene('top'), smooth(span(p, 0.015, FALL)));
   const top = scene('top');
   // The camera never stops completely: it leans in while the text in the shadow is being read.
   const lean: View = { ...top, dist: top.dist * 0.93, roll: top.roll + 9 };
@@ -139,6 +139,15 @@ export function Hero() {
   const magnet = useMagnet<HTMLAnchorElement>();
   const visible = useStageWindow(root, null);
 
+  // On very short phones CSS moves the poster up and makes it smaller; the camera starts from the same place.
+  const start = useCallback((): View => {
+    const v = scene('hero');
+    if (!poster.current) return v;
+    const css = getComputedStyle(poster.current);
+    const k = Number(css.getPropertyValue('--k')) || 1;
+    return { ...v, dist: v.dist / k, oy: v.oy + (Number(css.getPropertyValue('--lift')) || 0) };
+  }, []);
+
   useEffect(() => {
     if (!title.current || !layer.current) return;
     const f = new Fall(title.current, layer.current);
@@ -154,10 +163,10 @@ export function Hero() {
   const draw = useCallback((p: number) => {
     // Without WebGL or with reduced motion the hero is one calm screen.
     if (stage.ok === false || reducedMotion()) {
-      stage.look(scene('hero'));
+      stage.look(start());
       return;
     }
-    const view = cameraAt(p);
+    const view = cameraAt(p, start());
     stage.look(view, 11);
     fall.current?.draw(span(p, 0.012, FALL + 0.02), view);
 
@@ -171,12 +180,12 @@ export function Hero() {
     if (poster.current) poster.current.style.opacity = String(1 - span(p, 0.02, 0.3));
     if (core.current) {
       const inn = smooth(span(p, FALL - 0.07, FALL + 0.02));
-      const out = span(p, HOLD, HOLD + 0.17);
+      const out = span(p, HOLD, HOLD + 0.12);
       core.current.style.opacity = String(inn * (1 - out));
       core.current.style.transform = `scale(${(lerp(0.72, 1, inn) * (1 + out * out * 3.4)).toFixed(4)})`;
       core.current.style.visibility = inn > 0 && out < 1 ? 'visible' : 'hidden';
     }
-  }, []);
+  }, [start]);
 
   useProgress(root, draw);
 
@@ -272,14 +281,14 @@ export function Hero() {
                 {t.cta.estimate}
               </A>
               <a
-                className="btn btn-line"
+                className="btn btn-line hero-tg"
                 href={telegramLink(t.cta.greeting)}
                 target="_blank"
                 rel="noopener"
                 onClick={() => track('telegram', { from: 'hero' })}
               >
                 <Telegram />
-                {t.cta.telegram}
+                <span>{t.cta.telegram}</span>
               </a>
             </div>
           </div>

@@ -12,13 +12,26 @@ export function MobileBar() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
+    const main = document.getElementById('main');
+    if (!main) return;
     const visible = new Set<Element>();
     const io = new IntersectionObserver(entries => {
       entries.forEach(e => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
       setShow(visible.size === 0);
     });
-    document.querySelectorAll('[data-own-cta]').forEach(el => io.observe(el));
-    return () => io.disconnect();
+    const scan = () => {
+      io.disconnect();
+      visible.clear();
+      main.querySelectorAll('[data-own-cta]').forEach(el => io.observe(el));
+    };
+    scan();
+    // Страница может прийти позже адреса, если её файл ещё загружается.
+    const pages = new MutationObserver(scan);
+    pages.observe(main, { childList: true });
+    return () => {
+      io.disconnect();
+      pages.disconnect();
+    };
   }, [path]);
 
   return (
