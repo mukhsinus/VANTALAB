@@ -125,6 +125,18 @@
   font-size: 0.9375rem;
   pointer-events: none;
 }
+/* Приглашение нажать на диск появляется вместе с диском, на который можно нажать. */
+html:not(.lit) .hero-hint {
+  visibility: hidden;
+}
+.lit .hero-hint {
+  animation: hint-in 0.9s linear backwards;
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+  }
+}
 .hint-fine {
   display: none;
 }

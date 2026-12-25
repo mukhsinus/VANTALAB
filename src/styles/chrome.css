@@ -18,11 +18,13 @@
 }
 /* Без WebGL дыра остаётся: вместо живой сцены за страницей лежит тот же кадр. */
 .no-gl #stage {
-  background: #000 url('../assets/horizon/poster-wide.webp') 50% 0 / auto 100% no-repeat;
+  /* Кадр чуть правее, чем на главной: заголовки страниц не должны ложиться на белые плитки. */
+  background: #000 url('../assets/horizon/poster-wide.webp') 20% 0 / auto 100% no-repeat;
 }
 @media (max-aspect-ratio: 1/1) {
   .no-gl #stage {
     background-image: url('../assets/horizon/poster-tall.webp');
+    background-position: 50% 0;
   }
 }
 .page {

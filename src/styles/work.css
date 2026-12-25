@@ -28,6 +28,13 @@
     0 0 0 calc(clamp(4px, 0.42vw, 7px) + 1px) rgb(255 255 255 / 0.22),
     0 2.5rem 4rem rgb(0 0 0 / 0.55);
 }
+.screens picture {
+  display: contents;
+}
+/* Пока первый экран не собрался, картинки ниже не занимают сеть: скрытую картинку браузер не качает. */
+.js:not(.calm) .wheel img {
+  display: none;
+}
 /* Длинный скриншот внутри окна: сдвиг = доля прокрутки × (высота картинки − высота окна). */
 .screen-desk img,
 .screen-phone img {

@@ -10,6 +10,10 @@ export default {
     '!./src/components/ui/**',
     '!./src/components/vanta/**',
     '!./src/components/home/**',
+    '!./src/components/{SeoHead,LanguageSwitch,FadeIn,NavLink}.tsx',
+    '!./src/pages/{About,CaseDetail,Contacts}.tsx',
+    '!./src/lib/{i18n,service-icons}.tsx',
+    '!./src/data/caseDetails.ts',
   ],
   theme: {
     screens: {

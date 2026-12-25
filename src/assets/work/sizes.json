@@ -7,9 +7,17 @@
   900,
   1846
  ],
+ "bekhzod/desk-t": [
+  900,
+  990
+ ],
  "bekhzod/phone": [
   640,
   2368
+ ],
+ "bekhzod/phone-s": [
+  440,
+  1628
  ],
  "ecolife/desk": [
   1600,
@@ -18,6 +26,10 @@
  "ecolife/desk-s": [
   900,
   2340
+ ],
+ "ecolife/desk-t": [
+  900,
+  990
  ],
  "ecolife/detail": [
   1600,
@@ -31,6 +43,10 @@
   640,
   2368
  ],
+ "ecolife/phone-s": [
+  440,
+  1628
+ ],
  "essenza/desk": [
   1600,
   4160
@@ -38,6 +54,10 @@
  "essenza/desk-s": [
   900,
   2340
+ ],
+ "essenza/desk-t": [
+  900,
+  990
  ],
  "essenza/detail": [
   1600,
@@ -51,6 +71,10 @@
   640,
   2368
  ],
+ "essenza/phone-s": [
+  440,
+  1628
+ ],
  "karolina/desk": [
   1600,
   3292
@@ -58,6 +82,10 @@
  "karolina/desk-s": [
   900,
   1852
+ ],
+ "karolina/desk-t": [
+  900,
+  990
  ],
  "karolina/detail": [
   1600,
@@ -71,6 +99,10 @@
   640,
   2368
  ],
+ "karolina/phone-s": [
+  440,
+  1628
+ ],
  "luxlight/desk": [
   1600,
   4160
@@ -79,9 +111,17 @@
   900,
   2340
  ],
+ "luxlight/desk-t": [
+  900,
+  990
+ ],
  "luxlight/phone": [
   640,
   2368
+ ],
+ "luxlight/phone-s": [
+  440,
+  1628
  ],
  "manaku/desk": [
   1600,
@@ -90,6 +130,10 @@
  "manaku/desk-s": [
   900,
   2340
+ ],
+ "manaku/desk-t": [
+  900,
+  990
  ],
  "manaku/detail": [
   1600,
@@ -103,6 +147,10 @@
   640,
   2368
  ],
+ "manaku/phone-s": [
+  440,
+  1628
+ ],
  "mazzo/desk": [
   1600,
   2528
@@ -111,9 +159,17 @@
   900,
   1422
  ],
+ "mazzo/desk-t": [
+  900,
+  990
+ ],
  "mazzo/phone": [
   640,
   2368
+ ],
+ "mazzo/phone-s": [
+  440,
+  1628
  ],
  "medicare/desk": [
   1600,
@@ -122,6 +178,10 @@
  "medicare/desk-s": [
   900,
   2340
+ ],
+ "medicare/desk-t": [
+  900,
+  990
  ],
  "medicare/detail": [
   1600,
@@ -135,6 +195,10 @@
   640,
   2368
  ],
+ "medicare/phone-s": [
+  440,
+  1628
+ ],
  "modulbino/desk": [
   1600,
   4160
@@ -143,15 +207,27 @@
   900,
   2340
  ],
+ "modulbino/desk-t": [
+  900,
+  990
+ ],
  "modulbino/phone": [
   640,
   2368
+ ],
+ "modulbino/phone-s": [
+  440,
+  1628
  ],
  "pitstop/desk": [
   1600,
   1372
  ],
  "pitstop/desk-s": [
+  900,
+  772
+ ],
+ "pitstop/desk-t": [
   900,
   772
  ],
@@ -166,5 +242,9 @@
  "pitstop/phone": [
   640,
   2368
+ ],
+ "pitstop/phone-s": [
+  440,
+  1628
  ]
 }

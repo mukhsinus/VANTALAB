@@ -20,7 +20,7 @@ export interface Shot {
   height: number;
 }
 
-function shot(id: CaseId, name: 'desk' | 'phone' | 'detail'): Shot | null {
+function shot(id: CaseId, name: 'desk' | 'desk-t' | 'phone' | 'detail'): Shot | null {
   const src = files[`../assets/work/${id}/${name}.webp`];
   if (!src) return null;
   const [width, height] = size[`${id}/${name}`] ?? [1360, 850];
@@ -30,5 +30,7 @@ function shot(id: CaseId, name: 'desk' | 'phone' | 'detail'): Shot | null {
 }
 
 export const deskShot = (id: CaseId) => shot(id, 'desk')!;
+/** Только верх страницы: для ленты на телефоне, где остальное не видно. */
+export const topShot = (id: CaseId) => shot(id, 'desk-t');
 export const phoneShot = (id: CaseId) => shot(id, 'phone');
 export const detailShot = (id: CaseId) => shot(id, 'detail');

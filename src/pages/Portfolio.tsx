@@ -60,7 +60,7 @@ export default function Portfolio() {
           {shown.map((c, i) => (
             <li key={c.id} data-id={c.id} className="pcase" style={{ '--tint': c.tint } as CSSProperties}>
               <A to={`/portfolio/${c.id}`} className="pcase-view" tabIndex={-1} aria-hidden="true">
-                <Screens item={c} eager={i < 2} sizes="(min-width: 900px) 44vw, 60vw" />
+                <Screens item={c} eager={i === 0} sizes="(min-width: 900px) 44vw, 60vw" phoneSizes="(min-width: 900px) 10vw, 20vw" />
               </A>
               <div className="pcase-text">
                 <h2>

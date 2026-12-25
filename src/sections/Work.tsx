@@ -154,7 +154,7 @@ export function Work() {
                   aria-hidden="true"
                   onClick={() => track('case_open', { id: item.id, from: 'wheel-image' })}
                 >
-                  <Screens item={item} />
+                  <Screens item={item} short />
                 </A>
               </li>
             ))}

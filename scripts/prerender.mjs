@@ -31,9 +31,19 @@ const pageModule = p =>
 
 export async function prerender({ dist, ssr }) {
   const { render, PATHS, LANGS, localize, absolute } = await import(pathToFileURL(path.join(ssr, 'entry-server.js')).href);
-  const template = await readFile(path.join(dist, 'index.html'), 'utf8');
+  let template = await readFile(path.join(dist, 'index.html'), 'utf8');
   const manifest = JSON.parse(await readFile(path.join(dist, '.vite/manifest.json'), 'utf8'));
   const assets = await readdir(path.join(dist, 'assets'));
+
+  // Стили прямо в странице: первый экран рисуется без ещё одного похода на сервер.
+  const link = /<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"[^>]*>/;
+  const css = template.match(link);
+  if (!css) throw new Error('prerender: не нашёл файл стилей');
+  const styles = await readFile(path.join(dist, css[1]), 'utf8');
+  template = template
+    .replace(link, () => `<style>${styles.trim().replace(/<\/style/gi, '<\\/style')}</style>`)
+    // Текст и кнопки уже в HTML и работают, поэтому шрифты и картинка первого экрана идут раньше скриптов.
+    .replace('<script type="module"', '<script type="module" fetchpriority="low"');
 
   // Всё, что нужно странице, браузер начинает качать сразу, а не по цепочке.
   const chunks = (key, seen = new Set()) => {
@@ -48,7 +58,7 @@ export async function prerender({ dist, ssr }) {
     [`src/pages/${pageModule(p)}.tsx`, `src/i18n/${lang}.ts`]
       .flatMap(k => [...chunks(k)])
       .filter((f, i, all) => !entry.has(f) && all.indexOf(f) === i)
-      .map(f => `<link rel="modulepreload" crossorigin href="/${f}" />`);
+      .map(f => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${f}" />`);
   const fonts = lang =>
     ['flex', 'golos'].map(f => {
       const file = assets.find(a => a.startsWith(`${f}-${lang === 'ru' ? 'cyrillic' : 'latin'}`) && a.endsWith('.woff2'));

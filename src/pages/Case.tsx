@@ -34,7 +34,12 @@ function Show({ item }: { item: Case }) {
       style={{ '--ratio': desk.height / desk.width, '--ratio-phone': phone ? phone.height / phone.width : 0 } as CSSProperties}
     >
       <div className="show-pin">
-        <Screens item={item} eager sizes="(min-width: 768px) min(100vw, 100rem), 60vw" />
+        <Screens
+          item={item}
+          eager="phone"
+          sizes="(min-width: 768px) min(100vw, 100rem), 60vw"
+          phoneSizes="(min-width: 768px) 19vw, 68vw"
+        />
       </div>
     </div>
   );

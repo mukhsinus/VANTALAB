@@ -26,6 +26,8 @@ const TILE_W = 512;
 const TILE_H = 320;
 /** The moment the posters were taken at. The live scene starts from the same one. */
 const START = { time: 14, spin: [0.35, 1.1] as const };
+/** Names of the renderers that draw on the processor. The flag below should refuse them, but Chrome lets some through. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 /** How many unfinished frames the GPU may have at once. */
 const AHEAD = 4;
 
@@ -136,17 +138,24 @@ export class Horizon {
     view: View,
     opts: { still?: boolean; low?: boolean; instant?: boolean; onLit?: () => void; onDark?: () => void } = {},
   ) {
+    this.still = opts.still ?? false;
     const gl = canvas.getContext('webgl2', {
       alpha: false,
       antialias: false,
       depth: false,
       stencil: false,
       powerPreference: 'high-performance',
+      failIfMajorPerformanceCaveat: !this.still,
     });
     if (!gl) throw new Error('webgl2 unavailable');
+    // Without a real GPU it would be a slideshow and a frozen page: a sharp still picture is the better show.
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (!this.still && SOFTWARE.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      throw new Error('no GPU');
+    }
     this.gl = gl;
     this.low = opts.low ?? false;
-    this.still = opts.still ?? false;
     this.instant = opts.instant ?? false;
     if (this.instant) {
       this.lit = 1;

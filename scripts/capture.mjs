@@ -10,8 +10,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { encode, inParallel, openBrowser, openSite, ROOT, save } from './shared.mjs';
 
-const DESK = { width: 1440, height: 900, scale: 1.5, ratio: 2.6, out: 1600, small: 900 };
-const PHONE = { width: 390, height: 844, scale: 2, ratio: 3.7, out: 640 };
+const DESK = { width: 1440, height: 900, scale: 1.5, ratio: 2.6, out: 1600, small: 900, top: 1.1 };
+const PHONE = { width: 390, height: 844, scale: 2, ratio: 3.7, out: 640, small: 440 };
 const DETAIL = { width: 1280, height: 800, scale: 1.5, out: 1600, small: 900 };
 const TILE = { w: 512, h: 320, columns: 5 };
 
@@ -199,14 +199,20 @@ await inParallel(
         item.detail && shootDetail(item),
       ]);
       const dir = `src/assets/work/${item.id}`;
-      const put = async (name, shot, d, width, quality) => {
-        const height = Math.round((shot.height / d.width) * width);
-        await save(`${dir}/${name}.webp`, await encode(canvas, shot.png, { width, height, quality }));
+      const put = async (name, shot, d, width, quality, limit = Infinity) => {
+        const ratio = Math.min(limit, shot.height / d.width);
+        const height = Math.round(ratio * width);
+        const w = d.width * d.scale;
+        const crop = { x: 0, y: 0, w, h: Math.round(ratio * w) };
+        await save(`${dir}/${name}.webp`, await encode(canvas, shot.png, { width, height, crop, quality }));
         sizes[`${item.id}/${name}`] = [width, height];
       };
       await put('desk', desk, DESK, DESK.out, 0.72);
       await put('desk-s', desk, DESK, DESK.small, 0.66);
+      // В ленте на телефоне виден только верх страницы: незачем качать её целиком.
+      await put('desk-t', desk, DESK, DESK.small, 0.7, DESK.top);
       await put('phone', phone, PHONE, PHONE.out, 0.7);
+      await put('phone-s', phone, PHONE, PHONE.small, 0.68);
       if (detail) {
         await put('detail', detail, DETAIL, DETAIL.out, 0.74);
         await put('detail-s', detail, DETAIL, DETAIL.small, 0.7);

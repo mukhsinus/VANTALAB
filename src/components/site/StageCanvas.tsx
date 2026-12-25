@@ -16,6 +16,10 @@ export function StageCanvas() {
         else undo = u;
       });
     };
+    // Pictures further down wait until the first screen has everything (see `.calm` in work.css), but not for ever.
+    const calm = () => document.documentElement.classList.add('calm');
+    window.addEventListener('scroll', calm, { once: true, passive: true });
+    const patience = window.setTimeout(calm, 4000);
     // Text and buttons first, physics second.
     const idle = window.requestIdleCallback?.(start, { timeout: 900 });
     const timer = idle === undefined ? window.setTimeout(start, 250) : 0;
@@ -23,6 +27,8 @@ export function StageCanvas() {
       dead = true;
       if (idle !== undefined) window.cancelIdleCallback(idle);
       clearTimeout(timer);
+      clearTimeout(patience);
+      window.removeEventListener('scroll', calm);
       undo?.();
     };
   }, []);

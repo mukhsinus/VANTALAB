@@ -93,7 +93,7 @@ class Stage {
         instant,
         onLit: () => {
           this.ok = true;
-          document.documentElement.classList.add('lit');
+          document.documentElement.classList.add('lit', 'calm');
         },
         // The GPU dropped the scene, as phones do to a page in the background. The poster covers until it is back.
         onDark: () => {
@@ -103,7 +103,7 @@ class Stage {
       });
     } catch {
       this.ok = false;
-      document.documentElement.classList.add('no-gl');
+      document.documentElement.classList.add('no-gl', 'calm');
       return () => undefined;
     }
     this.sync();
