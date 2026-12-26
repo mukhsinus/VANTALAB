@@ -13,6 +13,11 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const span = (v: number, a: number, b: number) => clamp((v - a) / (b - a));
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 
+/** A short tap in the hand, where the phone can do it and the page has already been touched. */
+export const buzz = (ms: number | number[]) => {
+  if (navigator.userActivation?.hasBeenActive && !reducedMotion()) navigator.vibrate?.(ms);
+};
+
 /** React 18 does not know `inert` yet, so it is spread as a plain attribute: no focus, no clicks, no screen reader. */
 export const inert = (on: boolean): object => (on ? { inert: '' } : {});
 

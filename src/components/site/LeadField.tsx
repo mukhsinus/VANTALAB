@@ -5,7 +5,7 @@ import { composeBrief, isEmpty, useBrief } from '@/lib/brief';
 import { isLocal, normalizeContact, showContact } from '@/lib/contact';
 import { swallow } from '@/lib/fall';
 import { leadText, sendLead, type Lead } from '@/lib/lead';
-import { reducedMotion } from '@/lib/motion';
+import { buzz, reducedMotion } from '@/lib/motion';
 import { track } from '@/lib/track';
 import { ArrowRight, Check, Telegram } from './icons';
 
@@ -65,6 +65,7 @@ export function LeadField({ from, label, quiet, onSent, field }: Props) {
     track(ok ? 'lead_sent' : 'lead_failed', { from, kind: brief.kind });
     setState(ok ? 'ok' : 'fail');
     if (!ok) return;
+    buzz([14, 50, 22]);
     input.current?.blur();
     onSent?.(contact);
   };

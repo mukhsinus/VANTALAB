@@ -28,10 +28,13 @@ export function SeatTag({ on, free, sent, from, to, under = false, place }: Prop
     if (!on || !el) return;
     const follow = () => {
       const p = under ? stage.spot(0.5, 0.97) : stage.spot(0.97, 0.9);
-      const seen = !!p && p.at > from && p.at < to;
+      const box = el.offsetParent ?? document.body;
+      // The page scrolls, the disc does not: the name goes out before the heading of the contacts reaches it.
+      const words = box.querySelector('.contact-text')?.getBoundingClientRect().top ?? Infinity;
+      const seen = !!p && p.at > from && p.at < to && p.y < words - 40;
       el.dataset.on = String(seen);
       if (!p || !seen) return;
-      const host = (el.offsetParent ?? document.body).getBoundingClientRect();
+      const host = box.getBoundingClientRect();
       const x = p.x - host.left;
       el.style.transform = `translate(${x.toFixed(1)}px,${(p.y - host.top).toFixed(1)}px)`;
       if (!under) return;

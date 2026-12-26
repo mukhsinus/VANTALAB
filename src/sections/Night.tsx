@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useLang } from '@/i18n';
 import type { Point } from '@/gl/horizon';
 import type { Sky } from '@/gl/sky';
-import { lerp, reducedMotion, smooth, span, useOnScreen, useProgress } from '@/lib/motion';
+import { buzz, lerp, reducedMotion, smooth, span, useOnScreen, useProgress } from '@/lib/motion';
 import { Moon, Telegram } from '@/components/site/icons';
 import { Pull } from '@/components/site/text';
 
@@ -62,6 +62,8 @@ export function Night() {
 
   const draw = useCallback(
     (p: number) => {
+      // The visitor's own phone feels a request arrive, too.
+      if (LANDS.some((_, i) => progress.current < landing(i) && p >= landing(i) && p < landing(i) + 0.12)) buzz(18);
       progress.current = p;
       const el = root.current;
       if (!el || reducedMotion()) return;
