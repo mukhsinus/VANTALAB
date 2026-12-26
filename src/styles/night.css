@@ -187,7 +187,7 @@
 .sky-glass span + span {
   color: rgb(255 255 255 / 0.62);
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 600px) and (max-height: 560px) {
   .sky-grid {
     grid-template: 'text phone' auto 'clock phone' 1fr / minmax(0, 1fr) minmax(22rem, 25rem);
     column-gap: 5vw;
@@ -216,6 +216,35 @@
   }
   .sky-mode {
     margin-bottom: 1.6rem;
+  }
+}
+/* Телефон лежит на боку: всё то же в две колонки, но ниже. */
+@media (max-height: 560px) and (min-width: 600px) {
+  .sky-grid {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    padding-top: 1.75rem;
+  }
+  .sky-title > * {
+    font-size: 1.7rem;
+  }
+  .sky-clock {
+    margin-bottom: 1.25rem;
+    font-size: 34svh;
+  }
+  .sky-phone {
+    align-self: end;
+    height: 88svh;
+    margin-bottom: -2rem;
+  }
+  .sky-glass {
+    padding-top: 0.9rem;
+  }
+  .sky-mode {
+    margin-bottom: 0.7rem;
+  }
+  .sky-glass article {
+    padding: 0.6rem 0.8rem;
+    font-size: 0.9375rem;
   }
 }
 /* Без движения или скриптов: один спокойный кадр, где всё уже пришло. */

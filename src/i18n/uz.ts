@@ -74,7 +74,7 @@ export const uz: Dict = {
     title: 'Sayt biznesingizga nima beradi',
     night: {
       title: 'Siz uxlaysiz, sayt ariza qabul qiladi',
-      morning: ['Xayrli tong.', 'Uchta ariza kutib turibdi'],
+      morning: ['Xayrli tong.', 'Uchta ariza kutmoqda'],
       text: 'Mijoz raqamini qoldirdi, bir soniyadan keyin Telegramingizda uning ismi, telefoni va nima olmoqchi ekani turadi.',
       sleep: 'Uyqu rejimi',
       sample: 'Egasiga qanday ko‘rinishiga misol',

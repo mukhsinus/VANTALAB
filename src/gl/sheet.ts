@@ -90,14 +90,15 @@ void main() {
     float bend = uEdge.w * (1. - cs);
     float slope = uEdge.w * s / max(cs, .15) / (uEdge.x * .5);
     float edge = min(p.y - uEdge.y - bend, uEdge.z - bend - p.y) / sqrt(1. + slope * slope);
-    if (edge > 0. && hole > 0.) hole = min(hole, melt(hole, edge, 54.) + smoothstep(44., 120., hole) * 99.);
+    float neck = min(54., uPast[0].z * 2.8);
+    if (edge > 0. && hole > 0. && neck > 1.) hole = min(hole, melt(hole, edge, neck) + smoothstep(44., 120., hole) * 99.);
     // On the dark side there is no sheet, only the drop itself against the light of the dawn.
     float here = smoothstep(-1., 1., edge);
     shine *= here;
     shade *= mix(far * step(1., uPast[0].z) * .7, 1., here);
   }
   float inside = clamp(.5 - hole * uDpr, 0., 1.);
-  float ring = exp(-pow((hole - 1.1) / .85, 2.)) * smoothstep(-.2, .9, dot(e, vec2(.46, .89)));
+  float ring = exp(-pow((hole - 1.1) / .85, 2.)) * smoothstep(-.2, .9, dot(e, vec2(.46, .89))) * smoothstep(.5, 3., uPast[0].z);
 
   shine = max(shine, ring * .95);
   float n = (noise(gl_FragCoord.xy) - .5) / 255.;
@@ -137,6 +138,10 @@ export class Sheet extends Flat {
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas, FRAG, ['uRes', 'uDpr', 'uTop', 'uPast', 'uMass', 'uPoint', 'uWave', 'uWaves', 'uEdge'], true);
+  }
+
+  protected start() {
+    super.start();
     this.gl.enable(this.gl.SCISSOR_TEST);
   }
 

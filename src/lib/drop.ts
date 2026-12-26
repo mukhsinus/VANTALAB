@@ -72,6 +72,13 @@ export class Drop {
     private onFail: () => void,
   ) {
     this.sheet = new Sheet(canvas);
+    this.sheet.onChange = alive => {
+      // While there is nothing to draw with, the ordinary buttons and dots are back.
+      if (alive) host.dataset.drop = '';
+      else delete host.dataset.drop;
+      this.drawn = '';
+      this.wake();
+    };
     // Soft shades and thin lines: a phone needs no more than this.
     this.dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.6 : 2);
 

@@ -100,6 +100,7 @@ export function Night() {
         if (dead) return;
         size.current.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         sky.current ??= new Sky(c);
+        sky.current.onChange = paint;
         fit();
         ro = new ResizeObserver(fit);
         ro.observe(c);
