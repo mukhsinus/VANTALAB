@@ -54,7 +54,7 @@
 
 /* ───────── Что сайт делает для бизнеса ───────── */
 .gain {
-  padding-block: 0 calc(var(--sec) * 0.8 + var(--arc));
+  padding-block: 0 calc(var(--sec) * 0.6);
 }
 .gain-text {
   display: grid;
@@ -64,15 +64,10 @@
 .gain-text p {
   color: rgb(var(--fg2));
 }
-.gain-main {
-  display: grid;
-  gap: 3rem;
-  margin-top: clamp(2.5rem, 5vw, 4.5rem);
-}
 .gain-pair {
   display: grid;
   gap: 4.5rem;
-  margin-top: clamp(5rem, 10vw, 9rem);
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
 }
 .gain-cell {
   display: grid;
@@ -86,203 +81,10 @@
   }
 }
 
-/* Форма, искра, чат */
-.flow {
-  position: relative;
-  display: grid;
-  gap: 2.5rem;
-}
-.flow-form {
-  display: grid;
-  gap: 0.7rem;
-  width: min(100%, 21rem);
-  padding: 1.1rem;
-  border-radius: 1.6rem;
-  background: #e9eaec;
-  color: #08090a;
-}
-.flow-form i {
-  display: flex;
-  align-items: center;
-  height: 3.35rem;
-  padding-inline: 1.1rem;
-  border-radius: 0.95rem;
-  background: #fff;
-  font-style: normal;
-  overflow: hidden;
-}
-.flow-form b {
-  font-weight: 500;
-  white-space: nowrap;
-}
-.flow-form em {
-  display: grid;
-  place-content: center;
-  height: 3.35rem;
-  border-radius: 999px;
-  background: #08090a;
-  color: #fff;
-  font-style: normal;
-  font-weight: 600;
-}
-.flow[data-on='true'] .flow-form b {
-  animation: type calc(var(--c) * 55ms) steps(var(--c)) var(--w, 0.2s) both;
-}
-.flow[data-on='true'] .flow-form em {
-  animation: press 0.55s 2.2s var(--ease) both;
-}
-.flow-path {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  overflow: visible;
-  z-index: 2;
-  pointer-events: none;
-}
-.flow-track {
-  stroke: rgb(255 255 255 / 0.3);
-  stroke-width: 1.5;
-  stroke-dasharray: 1 7;
-  stroke-linecap: round;
-}
-.flow-spark {
-  stroke: #fff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 0.22 2;
-  stroke-dashoffset: 0.24;
-  filter: drop-shadow(0 0 5px var(--cool)) drop-shadow(0 0 20px var(--cool));
-}
-.flow[data-on='true'] .flow-spark {
-  animation: spark 0.95s 2.7s cubic-bezier(0.6, 0, 0.35, 1) both;
-}
-@keyframes spark {
-  to {
-    stroke-dashoffset: -1.02;
-  }
-}
-@keyframes type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes press {
-  40% {
-    transform: scale(0.94);
-    background: #3a3f47;
-  }
-}
-
-.flow-phone {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  width: min(100%, 21rem);
-  justify-self: end;
-  padding: 0.85rem 0.85rem 1.4rem;
-  border-radius: 2.4rem;
-  background: #0d0f12;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.2),
-    0 0 0 7px #050607,
-    0 0 0 8px rgb(255 255 255 / 0.16);
-}
-.flow-phone header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.7rem;
-  border-radius: 1.6rem;
-  background: rgb(255 255 255 / 0.07);
-}
-.flow-phone header svg {
-  width: 2.3rem;
-  height: 2.3rem;
-  padding: 0.5rem;
-  border-radius: 50%;
-  background: #fff;
-  color: #000;
-}
-.flow-phone ul {
-  display: grid;
-  gap: 0.6rem;
-}
-.flow-phone li {
-  position: relative;
-  display: grid;
-  width: 92%;
-  padding: 0.75rem 1rem 0.8rem;
-  border-radius: 1.15rem 1.15rem 1.15rem 0.35rem;
-  background: #1d2733;
-  font-size: 0.9688rem;
-  line-height: 1.4;
-  opacity: 0;
-  transform: translateY(1.5rem) scale(0.94);
-  transform-origin: 0 100%;
-  transition:
-    opacity 0.25s linear,
-    transform 0.8s var(--ease);
-}
-.flow-phone li[data-in] {
-  opacity: 1;
-  transform: none;
-}
-.flow-phone li strong {
-  font-weight: 600;
-}
-.flow-phone li span + span {
-  color: #a7b1bd;
-}
-.flow-phone time {
-  position: absolute;
-  right: 1rem;
-  top: 0.8rem;
-  font-size: 0.8125rem;
-  color: #8a95a3;
-}
-html:not(.js) .flow-phone li {
-  opacity: 1;
-  transform: none;
-}
-
-@media (max-width: 899px) {
-  .flow-form {
-    position: relative;
-    z-index: 1;
-  }
-  .flow-phone {
-    margin-top: -4.25rem;
-    padding-top: 2.9rem;
-    margin-right: 0.5rem;
-  }
-}
 @media (min-width: 900px) {
-  .gain-main {
-    grid-template-columns: minmax(0, 3.4fr) minmax(0, 8.6fr);
-    gap: 5vw;
-    align-items: center;
-  }
   .gain-pair {
     grid-template-columns: 1fr 1fr;
     gap: 6vw;
-  }
-  .flow {
-    grid-template-columns: minmax(0, 23rem) minmax(0, 22rem);
-    justify-content: space-between;
-    align-items: center;
-    gap: clamp(3rem, 6vw, 6rem);
-  }
-  .flow-form,
-  .flow-phone {
-    width: 100%;
-  }
-  .flow-phone {
-    min-height: 34rem;
   }
 }
 

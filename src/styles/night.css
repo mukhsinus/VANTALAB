@@ -1,0 +1,237 @@
+/* ───────── Ночь: небо вращается, заявки падают в телефон ───────── */
+.sky {
+  --hit: 0;
+  --shake: 0;
+  --dawn: 0;
+  height: 340svh;
+}
+.sky-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.sky-pin > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sky-grid {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template: 'text' auto 'clock' 1fr 'phone' auto / minmax(0, 1fr);
+  padding-top: calc(var(--head) + 0.5rem);
+}
+.sky-text {
+  grid-area: text;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+/* Под словами небо темнее. */
+.sky-text::before {
+  content: '';
+  position: absolute;
+  inset: -5rem -4rem -4rem -12rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.45) 55%, transparent);
+}
+.sky-title {
+  display: grid;
+}
+.sky-title > * {
+  grid-area: 1 / 1;
+  text-wrap: balance;
+  transition:
+    opacity 0.5s linear,
+    transform 1s var(--ease);
+}
+.sky-morning {
+  opacity: 0;
+  transform: translateY(1.4rem);
+}
+.sky[data-morning='true'] .sky-morning {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.25s;
+}
+.sky[data-morning='true'] .sky-title > .pull {
+  opacity: 0;
+  transform: translateY(-1.4rem);
+}
+.sky-text .t-lead {
+  max-width: 31rem;
+}
+.sky-clock {
+  grid-area: clock;
+  align-self: center;
+  justify-self: center;
+  font-size: 28vw;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  /* Цифры светлеют к утру и вспыхивают от каждой заявки. */
+  color: transparent;
+  background: linear-gradient(
+    rgb(255 255 255 / calc(0.5 + 0.4 * var(--hit) + 0.4 * var(--dawn))) 12%,
+    rgb(255 255 255 / 0.1) 88%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.sky-phone {
+  grid-area: phone;
+  position: relative;
+  width: min(100%, 22rem);
+  height: min(47svh, 25rem);
+  margin-inline: auto;
+  padding: 0.4rem 0.4rem 0;
+  border-radius: 2.6rem 2.6rem 0 0;
+  background: linear-gradient(
+    rgb(255 255 255 / calc(0.34 + 0.5 * var(--hit))),
+    rgb(255 255 255 / 0.12) 45%,
+    rgb(255 255 255 / 0.05)
+  );
+  transform: translateX(calc(var(--shake) * 7px)) rotate(calc(var(--shake) * 0.7deg));
+}
+/* Экран загорается от каждой заявки. */
+.sky-glass {
+  height: 100%;
+  padding: 1.15rem 0.8rem 0;
+  border-radius: 2.2rem 2.2rem 0 0;
+  background: linear-gradient(rgb(64 88 156 / calc(0.12 + 0.6 * var(--hit))), transparent 80%), rgb(6 8 14 / 0.9);
+  overflow: hidden;
+}
+.sky-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-bottom: 1.1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.66);
+  transition: opacity 0.6s linear;
+}
+.sky[data-morning='true'] .sky-mode {
+  opacity: 0;
+}
+.sky-mode svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.sky-glass ul {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+/* Новая заявка раздвигает прежние: высота растёт от нуля. */
+.sky-glass li {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-1.6rem) scale(0.9);
+  transition:
+    grid-template-rows 0.55s var(--ease),
+    opacity 0.25s linear,
+    transform 0.75s var(--ease);
+}
+.sky-glass li[data-in='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: none;
+}
+.sky-glass li > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.sky-glass article {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: 0 0.8rem;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+  padding: 0.8rem 1rem 0.85rem;
+  border-radius: 1.35rem;
+  background: rgb(255 255 255 / 0.14);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.sky-glass i {
+  grid-row: 1 / span 3;
+  align-self: center;
+  display: grid;
+  place-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.8rem;
+  background: #2aabee;
+  color: #fff;
+}
+.sky-glass i svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.sky-glass strong {
+  font-weight: 600;
+}
+.sky-glass article time {
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 0.55);
+}
+.sky-glass span {
+  grid-column: 2 / -1;
+}
+.sky-glass span + span {
+  color: rgb(255 255 255 / 0.62);
+}
+@media (min-width: 900px) {
+  .sky-grid {
+    grid-template: 'text phone' auto 'clock phone' 1fr / minmax(0, 1fr) minmax(22rem, 25rem);
+    column-gap: 5vw;
+    padding-block: calc(var(--head) + 4svh) 0;
+  }
+  .sky-title {
+    max-width: 48rem;
+  }
+  .sky-clock {
+    align-self: end;
+    justify-self: start;
+    margin: 0 0 7svh -0.04em;
+    font-size: min(19.5vw, 40svh);
+  }
+  .sky-phone {
+    align-self: center;
+    width: 100%;
+    height: min(74svh, 37rem);
+    margin-bottom: 7svh;
+    padding-bottom: 0.4rem;
+    border-radius: 3.1rem;
+  }
+  .sky-glass {
+    padding: 1.5rem 0.95rem 0;
+    border-radius: 2.7rem;
+  }
+  .sky-mode {
+    margin-bottom: 1.6rem;
+  }
+}
+/* Без движения или скриптов: один спокойный кадр, где всё уже пришло. */
+html:not(.js) .sky {
+  height: auto;
+}
+html:not(.js) .sky-pin {
+  position: relative;
+  height: auto;
+  min-height: 100svh;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky {
+    height: auto;
+  }
+  .sky-pin {
+    position: relative;
+  }
+}

@@ -21,6 +21,12 @@ const SPARE = 0.3;
 /** The canvas also covers this much of the dark halves, where the hole comes from and goes to. */
 const OVER = 140;
 
+/** What lies on the sheet and is rocked when a wave passes under it. */
+const AFLOAT =
+  '.pull .w > span, .svc-in:not(.svc-dark) > *, .kind, .chip, .est-tries button, .faq-item button, .proc-list li > *, .related a, .pieces li, .article p, .article li, .case-body section > *';
+/** Pixels in a second, the same as in the shader. */
+const WAVE_SPEED = 820;
+
 /**
  * The light half of the page is an elastic sheet, and a small black hole travels over it with the reader:
  * from the full stop of a heading to the arrow of a row, along the steps, to the open question.
@@ -66,7 +72,8 @@ export class Drop {
     private onFail: () => void,
   ) {
     this.sheet = new Sheet(canvas);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Soft shades and thin lines: a phone needs no more than this.
+    this.dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.6 : 2);
 
     const io = new IntersectionObserver(([e]) => {
       this.seen = e.isIntersecting;
@@ -87,13 +94,16 @@ export class Drop {
 
     const call = (e: PointerEvent) =>
       this.hold((e.target as Element).closest('[data-rest-host]')?.querySelector<HTMLElement>('[data-rest]') ?? null);
-    const down = (e: PointerEvent) => {
+    const press = (e: MouseEvent) => {
       const b = host.getBoundingClientRect();
       this.wave(e.clientX - b.left, e.clientY - b.top, 0.55);
-      if (e.pointerType !== 'mouse') call(e);
     };
+    // A finger that starts a swipe is not a press: there the wave waits for the tap itself.
+    const down = (e: PointerEvent) => (e.pointerType === 'mouse' ? press(e) : call(e));
+    const tap = (e: MouseEvent) => !finePointer() && e.detail > 0 && press(e);
     const up = (e: PointerEvent) => e.pointerType !== 'mouse' && this.hold(null);
     host.addEventListener('pointerdown', down, { passive: true });
+    host.addEventListener('click', tap);
     window.addEventListener('pointerup', up, { passive: true });
     window.addEventListener('pointercancel', up, { passive: true });
     const spot = () => this.spot();
@@ -101,6 +111,7 @@ export class Drop {
     this.off = [() => io.disconnect(), () => ro.disconnect(), () => mo.disconnect(), onScroll(() => this.wake())];
     this.off.push(() => {
       host.removeEventListener('pointerdown', down);
+      host.removeEventListener('click', tap);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       // The next page may already have a hole of its own.
@@ -147,7 +158,28 @@ export class Drop {
 
   private wave(x: number, y: number, power: number) {
     this.waves = [{ x, y, age: 0, power }, ...this.waves].slice(0, 4);
+    this.rock(x, y, power);
     this.wake();
+  }
+
+  /** Everything on the sheet is lifted by the wave when it gets there, and swings back. */
+  private rock(x: number, y: number, power: number) {
+    const b = this.host.getBoundingClientRect();
+    const vh = window.innerHeight;
+    this.host.querySelectorAll<HTMLElement>(AFLOAT).forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh || !r.width) return;
+      const dx = r.left + r.width / 2 - b.left - x;
+      const dy = r.top + r.height / 2 - b.top - y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      const k = (power * 13 * Math.exp(-d / 330)) / d;
+      if (k * d < 0.6) return;
+      const move = (f: number) => `${(dx * k * f).toFixed(2)}px ${(dy * k * f).toFixed(2)}px`;
+      el.animate(
+        { translate: ['0px 0px', move(1), move(-0.38), '0px 0px'] },
+        { duration: 640, delay: (d / WAVE_SPEED) * 1000, easing: 'ease-in-out' },
+      );
+    });
   }
 
   /** Where the drop is on the screen, if it can be seen. */
@@ -180,13 +212,16 @@ export class Drop {
       const r = Number(el.dataset.rest) || s.w / 2 || parseFloat(getComputedStyle(el).fontSize) * 0.112;
       list.push({ el, x: s.x, y: s.y, r, line: s.y, cost: Number(el.dataset.cost) || 1 });
     });
-    // Above the edge it is seen only against the light of the dawn. Elsewhere it is born from the edge itself.
-    const dawn = this.host.previousElementSibling?.className === 'dawn';
-    if (!this.plain) list.push({ el: null, x: b.width / 2, y: dawn ? -40 : -4, r: dawn ? 24 : 0, line: 0, cost: 1 });
+    // Against the light of the dawn it waits above the edge, beside the clock of the night.
+    // Elsewhere, and on a phone, where there is no free place, it is born from the edge itself.
+    const dawn = b.width >= 900 && this.host.previousElementSibling?.className === 'dawn';
+    const x = b.width * (dawn ? 0.605 : 0.5);
+    const edge = this.arc * (1 - Math.sqrt(1 - ((x / b.width) * 2 - 1) ** 2));
+    if (!this.plain) list.push({ el: null, x, y: edge - (dawn ? 40 : 4), r: dawn ? 24 : 0, line: 0, cost: 1 });
     list.push({ el: null, x: b.width / 2, y: b.height + 90, r: 20, line: b.height + 40, cost: 1 });
     this.places = list;
     // The same place under a new measure is not a jump.
-    if (this.at) this.at = list.find(p => p.el === this.at!.el && (p.el || p.y > 0 === this.at!.y > 0)) ?? null;
+    if (this.at) this.at = list.find(p => p.el === this.at!.el && (p.el || p.line > 0 === this.at!.line > 0)) ?? null;
   }
 
   private choose(b: DOMRect): Place | null {
@@ -222,7 +257,7 @@ export class Drop {
       next.x = s.x;
       next.y = s.y;
       next.line = s.y;
-    } else if (next.y > 0) {
+    } else if (next.line > 0) {
       // Once it has left through the lower edge, it falls away into the dark.
       next.r = this.y < b.height + 12 ? 20 : 0;
     }
@@ -375,8 +410,8 @@ export class Drop {
   /** A device that cannot keep up first gets fewer pixels, then the plain page. */
   private pace(dt: number) {
     if (import.meta.env.DEV) return;
-    this.slow = clamp(this.slow + (dt > 0.03 ? 1 : -0.5), 0, 50);
-    if (this.slow < 50) return;
+    this.slow = clamp(this.slow + (dt > 0.03 ? 1 : -0.6), 0, 22);
+    if (this.slow < 22) return;
     this.slow = 0;
     if (this.dpr > 1) this.dpr = 1;
     else this.onFail();

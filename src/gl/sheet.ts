@@ -1,12 +1,10 @@
+import { Flat } from './flat';
+
 /** How many past positions of the hole the sheet remembers, and how far apart they are in seconds. */
 export const PAST = 14;
 export const STEP = 0.022;
 
-const VERT = `#version 300 es
-void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
-
-const FRAG = `#version 300 es
-precision highp float;
+const FRAG = `
 uniform vec2 uRes;
 uniform float uDpr;
 uniform float uTop;
@@ -14,6 +12,7 @@ uniform vec3 uPast[${PAST}];
 uniform float uMass;
 uniform vec3 uPoint;
 uniform vec4 uWave[4];
+uniform int uWaves;
 uniform vec4 uEdge;
 out vec4 color;
 
@@ -36,7 +35,7 @@ void main() {
   // News about the hole crosses the sheet at a finite speed, so the dent trails behind it.
   vec3 c = uPast[0];
   float d = distance(p, c.xy);
-  for (int i = 0; i < 3; i++) { c = was(d / 1300.); d = distance(p, c.xy); }
+  for (int i = 0; i < 2; i++) { c = was(d / 1300.); d = distance(p, c.xy); }
   float M = max(uMass, .01);
   vec2 e = (p - c.xy) / max(d, .001);
   float far = smoothstep(9.5 * M, 1.5 * M, d) * step(1., M);
@@ -47,13 +46,13 @@ void main() {
   vec2 q = p - uPoint.xy;
   float dq2 = dot(q, q);
   float near = uPoint.z * smoothstep(300., 30., sqrt(dq2));
-  g += q / (dq2 + 9000.) * 40. * near;
-  phi -= near * .3 / (1. + dq2 / 9000.);
+  float well = near / (dq2 + 9000.);
+  g += q * well * 40.;
+  phi -= well * 2700.;
 
   float lines = far * .95;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < uWaves; i++) {
     vec4 w = uWave[i];
-    if (w.w <= 0.) continue;
     vec2 v = p - w.xy;
     float dw = length(v);
     float u = dw - w.z * 820.;
@@ -70,17 +69,19 @@ void main() {
   float line = 1. - smoothstep(.35, 1.25, abs(fract(x - .5) - .5) / max(fwidth(x), 1e-4));
   shade += line * .17 * lines * lines;
 
-  // The hole itself. In flight it stretches into a drop.
-  float hole = 1e5;
-  vec3 h0 = uPast[0];
-  for (int i = 1; i < 8; i++) {
-    vec3 h1 = was(float(i) * .019);
-    h1.z *= max(.08, 1. - distance(h1.xy, uPast[0].xy) / (h1.z * 6. + 30.));
-    vec2 ba = h1.xy - h0.xy;
-    vec2 pa = p - h0.xy;
-    float t = clamp(dot(pa, ba) / max(dot(ba, ba), .0001), 0., 1.);
-    hole = min(hole, length(pa - ba * t) - mix(h0.z, h1.z, t));
-    h0 = h1;
+  // The hole itself. In flight it stretches into a drop, and only the pixels nearby have to know its way.
+  float hole = distance(p, uPast[0].xy) - uPast[0].z;
+  if (hole < 300.) {
+    vec3 h0 = uPast[0];
+    for (int i = 1; i < 7; i++) {
+      vec3 h1 = uPast[i];
+      h1.z *= max(.08, 1. - distance(h1.xy, uPast[0].xy) / (h1.z * 6. + 30.));
+      vec2 ba = h1.xy - h0.xy;
+      vec2 pa = p - h0.xy;
+      float t = clamp(dot(pa, ba) / max(dot(ba, ba), .0001), 0., 1.);
+      hole = min(hole, length(pa - ba * t) - mix(h0.z, h1.z, t));
+      h0 = h1;
+    }
   }
   // The light half has dark space above and below: near its edge the drop joins it like water.
   if (uEdge.x > 0.) {
@@ -131,50 +132,12 @@ export interface SheetState {
 }
 
 /** The light half of the page as an elastic sheet: it sags under a small black hole and under the pointer. */
-export class Sheet {
-  private gl: WebGL2RenderingContext;
-  private at: Record<string, WebGLUniformLocation | null> = {};
-  private dpr = 1;
+export class Sheet extends Flat {
   private waves = new Float32Array(16);
 
-  constructor(private canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'low-power',
-    });
-    if (!gl) throw new Error('no webgl2');
-    this.gl = gl;
-    const prog = gl.createProgram()!;
-    for (const [type, src] of [
-      [gl.VERTEX_SHADER, VERT],
-      [gl.FRAGMENT_SHADER, FRAG],
-    ] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      gl.attachShader(prog, s);
-      if (import.meta.env.DEV && !gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-    }
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('sheet: ' + gl.getProgramInfoLog(prog));
-    gl.useProgram(prog);
-    for (const n of ['uRes', 'uDpr', 'uTop', 'uPast', 'uMass', 'uPoint', 'uWave', 'uEdge'])
-      this.at[n] = gl.getUniformLocation(prog, n);
-    gl.bindVertexArray(gl.createVertexArray());
-    gl.enable(gl.SCISSOR_TEST);
-  }
-
-  resize(w: number, h: number, dpr: number) {
-    const W = Math.round(w * dpr);
-    const H = Math.round(h * dpr);
-    this.dpr = dpr;
-    if (this.canvas.width === W && this.canvas.height === H) return;
-    this.canvas.width = W;
-    this.canvas.height = H;
-    this.gl.viewport(0, 0, W, H);
+  constructor(canvas: HTMLCanvasElement) {
+    super(canvas, FRAG, ['uRes', 'uDpr', 'uTop', 'uPast', 'uMass', 'uPoint', 'uWave', 'uWaves', 'uEdge'], true);
+    this.gl.enable(this.gl.SCISSOR_TEST);
   }
 
   draw(s: SheetState) {
@@ -201,11 +164,8 @@ export class Sheet {
     this.waves.fill(0);
     s.waves.slice(0, 4).forEach((w, i) => this.waves.set([w.x, w.y, w.age, w.power], i * 4));
     gl.uniform4fv(at.uWave, this.waves);
+    gl.uniform1i(at.uWaves, Math.min(4, s.waves.length));
     gl.uniform4f(at.uEdge, ...s.edge);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  }
-
-  dispose() {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    this.paint();
   }
 }

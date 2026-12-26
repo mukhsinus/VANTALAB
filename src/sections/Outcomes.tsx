@@ -1,102 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/i18n';
 import { reducedMotion, useOnScreen } from '@/lib/motion';
 import { A } from '@/lib/nav';
-import { Mark } from '@/components/site/Logo';
 import { Pull, Rise } from '@/components/site/text';
-
-const TICK = 3600;
-
-/** Место элемента внутри общего блока, без учёта анимации самих элементов. */
-function placeIn(root: HTMLElement, el: HTMLElement) {
-  let x = 0;
-  let y = 0;
-  for (let n: HTMLElement | null = el; n && n !== root; n = n.offsetParent as HTMLElement | null) {
-    x += n.offsetLeft;
-    y += n.offsetTop;
-  }
-  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-}
-
-/** Форма на сайте → искра → сообщение в чате владельца. Показывает то, за что клиент платит. */
-function LeadFlow() {
-  const { t } = useLang();
-  const copy = t.outcomes.leads;
-  const ref = useRef<HTMLDivElement>(null);
-  const on = useOnScreen(ref, '-15%');
-  const [n, setN] = useState(1);
-  const [line, setLine] = useState({ d: '', w: 1, h: 1 });
-  const count = copy.feed.length;
-  const busy = on && n < count;
-
-  useEffect(() => {
-    if (!on) return;
-    if (reducedMotion()) {
-      setN(count);
-      return;
-    }
-    const id = setInterval(() => setN(v => (v > count ? 1 : v + 1)), TICK);
-    return () => clearInterval(id);
-  }, [on, count]);
-
-  // The spark leaves the real button and lands exactly where the next message will appear.
-  useEffect(() => {
-    const root = ref.current;
-    if (!root) return;
-    const build = () => {
-      const from = placeIn(root, root.querySelector('em')!);
-      const to = placeIn(root, root.querySelectorAll<HTMLElement>('li')[Math.min(n, count - 1)]);
-      const side = to.x - from.x - from.w > 24;
-      const a = side ? [from.x + from.w, from.y + from.h / 2] : [from.x + from.w * 0.5, from.y + from.h];
-      const b = side ? [to.x, to.y + to.h / 2] : [to.x + to.w * 0.62, to.y];
-      const c = side
-        ? [a[0] + (b[0] - a[0]) * 0.62, a[1] + 70, b[0] - (b[0] - a[0]) * 0.72, b[1] - 40]
-        : [a[0] + 10, a[1] + (b[1] - a[1]) * 0.6, b[0] + 70, b[1] - (b[1] - a[1]) * 0.5];
-      setLine({ d: `M${a}C${c[0]} ${c[1]} ${c[2]} ${c[3]} ${b}`, w: root.offsetWidth, h: root.offsetHeight });
-    };
-    build();
-    const ro = new ResizeObserver(build);
-    ro.observe(root);
-    return () => ro.disconnect();
-  }, [n, count]);
-
-  const now = copy.feed[n % count];
-  return (
-    <div ref={ref} className="flow" data-on={busy} aria-label={copy.sample} role="img">
-      <div className="flow-form" key={n % count}>
-        <i>
-          <b style={{ '--c': now.body.length } as CSSProperties}>{now.body}</b>
-        </i>
-        <i>
-          <b style={{ '--c': now.who.length, '--w': '1.1s' } as CSSProperties}>{now.who}</b>
-        </i>
-        <em>{t.contact.send}</em>
-      </div>
-      <svg className="flow-path" viewBox={`0 0 ${line.w} ${line.h}`} key={`p${n}`} aria-hidden="true">
-        <path d={line.d} className="flow-track" />
-        <path d={line.d} pathLength="1" className="flow-spark" />
-      </svg>
-      <div className="flow-phone">
-        <header>
-          <Mark />
-          <strong>{copy.bot}</strong>
-        </header>
-        <ul>
-          {copy.feed.map((m, i) => (
-            <li key={m.head} data-in={i < n ? '' : undefined}>
-              <strong>{m.head}</strong>
-              <span>{m.body}</span>
-              <span>
-                {m.who}, +998 90 ··· ·· {42 + i * 13}
-              </span>
-              <time>{m.at}</time>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
 
 type Proof = { value: number; kind: 'time' | 'weight' };
 
@@ -192,13 +98,6 @@ export function Outcomes() {
     <section className="gain night solid">
       <div className="wrap">
         <Pull>{o.title}</Pull>
-        <div className="gain-main">
-          <Rise className="gain-text">
-            <h3 className="t-3">{o.leads.title}</h3>
-            <p>{o.leads.text}</p>
-          </Rise>
-          <LeadFlow />
-        </div>
         <div className="gain-pair">
           <div className="gain-cell">
             <RealSpeed />

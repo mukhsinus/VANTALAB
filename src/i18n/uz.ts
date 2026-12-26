@@ -72,15 +72,16 @@ export const uz: Dict = {
   },
   outcomes: {
     title: 'Sayt biznesingizga nima beradi',
-    leads: {
-      title: 'Arizalar Telegramga keladi',
-      text: 'Mijoz formani to‘ldiradi, bir soniyadan keyin chatingizda uning ismi, telefoni va nima olmoqchi ekani turadi.',
-      bot: 'Saytdan arizalar',
+    night: {
+      title: 'Siz uxlaysiz, sayt ariza qabul qiladi',
+      morning: ['Xayrli tong.', 'Uchta ariza kutib turibdi'],
+      text: 'Mijoz raqamini qoldirdi, bir soniyadan keyin Telegramingizda uning ismi, telefoni va nima olmoqchi ekani turadi.',
+      sleep: 'Uyqu rejimi',
       sample: 'Egasiga qanday ko‘rinishiga misol',
       feed: [
-        { head: 'Yangi buyurtma', body: 'Aria kreslosi, 2 dona', who: 'Dilnoza', at: '10:42' },
-        { head: 'Ertaga yozilish', body: 'LED uzaytirish, 12:00', who: 'Kamila', at: '11:15' },
-        { head: 'Xona band qilindi', body: '2 kecha, 4 mehmon', who: 'Temur', at: '11:38' },
+        { head: 'Yangi buyurtma', body: 'Aria kreslosi, 2 dona', who: 'Dilnoza' },
+        { head: 'Ertaga yozilish', body: 'LED uzaytirish, 12:00', who: 'Kamila' },
+        { head: 'Xona band qilindi', body: '2 kecha, 4 mehmon', who: 'Temur' },
       ],
     },
     speed: {

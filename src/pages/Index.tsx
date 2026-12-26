@@ -5,6 +5,7 @@ import { ContactSection } from '@/sections/ContactSection';
 import { Estimate } from '@/sections/Estimate';
 import { Faq } from '@/sections/Faq';
 import { Hero } from '@/sections/Hero';
+import { Night } from '@/sections/Night';
 import { Outcomes } from '@/sections/Outcomes';
 import { Process, Team } from '@/sections/People';
 import { Proof } from '@/sections/Proof';
@@ -18,6 +19,7 @@ export default function Index() {
       <Work />
       <Proof />
       <Outcomes />
+      <Night />
       <Dawn />
       <Day>
         <ServicesSection />

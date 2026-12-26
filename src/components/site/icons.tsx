@@ -38,6 +38,11 @@ export const Check = () => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </svg>
 );
+export const Moon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M20.6 14.3A8.8 8.8 0 0 1 9.7 3.4a8.8 8.8 0 1 0 10.9 10.9Z" />
+  </svg>
+);
 export const Plus = () => (
   <svg {...base}>
     <path d="M12 5v14M5 12h14" />

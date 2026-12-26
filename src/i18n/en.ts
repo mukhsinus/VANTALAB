@@ -72,15 +72,16 @@ export const en: Dict = {
   },
   outcomes: {
     title: 'What a website does for your business',
-    leads: {
-      title: 'Leads land in Telegram',
-      text: 'A customer fills in the form, and a second later your chat shows their name, phone and what they want to buy.',
-      bot: 'Website leads',
+    night: {
+      title: 'You sleep, the website takes requests',
+      morning: ['Good morning.', 'Three requests are waiting'],
+      text: 'A customer leaves a number, and a second later your Telegram has their name, phone and what they want to buy.',
+      sleep: 'Sleep mode',
       sample: 'An example of what the owner sees',
       feed: [
-        { head: 'New order', body: 'Aria chair, 2 pcs', who: 'Dilnoza', at: '10:42' },
-        { head: 'Booking for tomorrow', body: 'LED extensions, 12:00', who: 'Kamila', at: '11:15' },
-        { head: 'Room reserved', body: '2 nights, 4 guests', who: 'Timur', at: '11:38' },
+        { head: 'New order', body: 'Aria chair, 2 pcs', who: 'Dilnoza' },
+        { head: 'Booking for tomorrow', body: 'LED extensions, 12:00', who: 'Kamila' },
+        { head: 'Room reserved', body: '2 nights, 4 guests', who: 'Timur' },
       ],
     },
     speed: {
