@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLang } from '@/i18n';
 import { SITE, phoneLink, telegramLink, whatsappLink } from '@/data/site';
+import { stage } from '@/gl/stage';
 import { composeBrief, isEmpty, useBrief } from '@/lib/brief';
 import { normalizeContact } from '@/lib/contact';
 import { leadText, sendLead, type Lead } from '@/lib/lead';
+import { scrollToTarget, useMedia } from '@/lib/motion';
+import { useSeat } from '@/lib/seat';
 import { track } from '@/lib/track';
+import { SeatTag } from '@/components/site/SeatTag';
 import { useStageWindow } from '@/components/site/StageCanvas';
 import { Check, Telegram } from '@/components/site/icons';
 import { Pull, Rise } from '@/components/site/text';
 
-function LeadForm() {
+function LeadForm({ onSent }: { onSent: () => void }) {
   const { t, lang } = useLang();
   const c = t.contact;
   const brief = useBrief();
@@ -48,6 +52,7 @@ function LeadForm() {
     track(ok ? 'lead_sent' : 'lead_failed', { from: 'contact' });
     setBackup(telegramLink(leadText(lead)));
     setState(ok ? 'ok' : 'fail');
+    if (ok) onSent();
   };
 
   if (state === 'ok')
@@ -129,9 +134,33 @@ export function ContactSection({ page = false }: { page?: boolean }) {
   const { t } = useLang();
   const c = t.contact;
   const root = useRef<HTMLElement>(null);
-  useStageWindow(root, page ? 'contact' : 'edge');
+  const on = useStageWindow(root, page ? 'contact' : 'edge');
+  const tall = useMedia('(max-width: 999px), (max-aspect-ratio: 1/1)');
+  const [sent, setSent] = useState(false);
+  const free = useSeat(on, { taken: sent });
+
+  // Here the disc turns until the visitor's own tile is in front.
+  useEffect(() => {
+    if (!on) return;
+    stage.hold(tall ? 90 : 128);
+    return () => stage.hold(null);
+  }, [on, tall]);
+
+  useEffect(() => {
+    if (!sent) return;
+    stage.push(-0.5);
+    const card = tall && root.current?.querySelector<HTMLElement>('.form-done');
+    // The form gave way to a short answer: on a phone there is now room for the disc above it.
+    if (card) scrollToTarget(card, { offset: card.offsetHeight + 20 - window.innerHeight });
+    const id = window.setTimeout(() => stage.flash(), card ? 650 : 0);
+    return () => clearTimeout(id);
+    // Only the moment of sending matters, not a later turn of the phone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sent]);
   return (
     <section ref={root} id="contact" className="contact night" data-page={page} data-own-cta="">
+      {/* On a phone the tile is large enough to speak for itself, and there is no room beside it. */}
+      <SeatTag on={on && !tall} free={free} sent={sent} from={95} to={160} place="contact" />
       <div className="wrap contact-grid">
         <div className="contact-text">
           <Pull as={page ? 'h1' : 'h2'} className="t-1">
@@ -143,23 +172,20 @@ export function ContactSection({ page = false }: { page?: boolean }) {
           <Rise className="direct" delay={200}>
             <p>{c.direct}</p>
             <a href={telegramLink(t.cta.greeting)} target="_blank" rel="noopener" onClick={() => track('telegram', { from: 'contact' })}>
-              <span>Telegram</span>@{SITE.telegram}
+              <span>Telegram</span> @{SITE.telegram}
             </a>
             <a href={whatsappLink(t.cta.greeting)} target="_blank" rel="noopener" onClick={() => track('whatsapp', { from: 'contact' })}>
-              <span>WhatsApp</span>
-              {SITE.phone}
+              <span>WhatsApp</span> {SITE.phone}
             </a>
             <a href={phoneLink} onClick={() => track('phone', { from: 'contact' })}>
-              <span>{c.call}</span>
-              {SITE.phone}
+              <span>{c.call}</span> {SITE.phone}
             </a>
             <a href={`mailto:${SITE.email}`} onClick={() => track('email', { from: 'contact' })}>
-              <span>Email</span>
-              {SITE.email}
+              <span>Email</span> {SITE.email}
             </a>
           </Rise>
         </div>
-        <LeadForm />
+        <LeadForm onSent={() => setSent(true)} />
       </div>
     </section>
   );

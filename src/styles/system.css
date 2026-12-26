@@ -362,6 +362,32 @@
 ::view-transition-new(page) {
   animation: come-out 0.7s 0.28s var(--ease) both;
 }
+/* Картинка проекта переходит со страницы на страницу: из диска, с колеса или из списка в шапку кейса. */
+.flyer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  border-radius: 18px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+::view-transition-group(flyer-desk),
+::view-transition-group(flyer-phone) {
+  transform-origin: 0 0;
+  animation-duration: 0.95s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.1, 1);
+}
+::view-transition-old(flyer-desk),
+::view-transition-new(flyer-desk),
+::view-transition-old(flyer-phone),
+::view-transition-new(flyer-phone) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  animation-duration: 0.55s;
+}
 @keyframes fall-in {
   to {
     transform: scale(0.12) rotate(16deg);

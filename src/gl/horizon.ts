@@ -1,4 +1,4 @@
-import { frag, LAYERS, RINGS, VERT } from './shader';
+import { frag, LAYERS, OWN, RINGS, VERT } from './shader';
 
 /** Where the camera stands and how bright things are. Angles in degrees, offsets in viewport heights. */
 export interface View {
@@ -11,14 +11,28 @@ export interface View {
   tiles: number;
   gas: number;
   exp: number;
+  /** 0 hangs still, 1 falls freely. Only a falling camera may come closer than the horizon (dist < 1). */
+  fall: number;
+  /** Degrees between where the camera looks and the centre of the hole. */
+  look: number;
 }
 
 export interface Hit {
+  /** Number of the project in the texture, or `OWN` for the visitor's tile. */
   layer: number;
   ring: number;
+  /** Which of the ten places of the ring it is. */
+  id: number;
 }
 
-const KEYS: (keyof View)[] = ['dist', 'el', 'roll', 'fov', 'ox', 'oy', 'tiles', 'gas', 'exp'];
+export interface Point {
+  x: number;
+  y: number;
+}
+
+const KEYS: (keyof View)[] = ['dist', 'el', 'roll', 'fov', 'ox', 'oy', 'tiles', 'gas', 'exp', 'fall', 'look'];
+const UNIFORMS =
+  'uRes uOff uEl uRoll uDist uFov uTime uTiles uGas uExp uSpin uHot uOwn uOnly uDim uFall uLook uTex uNoise'.split(' ');
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
 const ATLAS_COLS = 5;
@@ -111,6 +125,15 @@ export class Horizon {
   private spinVel = 0;
   private mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   private hot = { ring: 0, layer: -1, k: 0, on: false };
+  /** The visitor's tile: its picture and place, how far it has opened, how brightly it flashes. */
+  private own = { pic: null as HTMLCanvasElement | null, ring: 0, id: -1, k: 0, flash: 0 };
+  /** The angle at which the disc holds the visitor's tile, instead of turning freely. */
+  private dock: number | null = null;
+  private only = { bits: 0, on: false, k: 0 };
+  /** Where these points of the visitor's tile were a frame ago: the search starts from there. */
+  private near = new Map<string, Point | null>();
+  /** Called after every drawn frame. */
+  onFrame?: () => void;
   private lit = 0;
   private tilesReady = 0;
   private hasTiles = false;
@@ -222,8 +245,7 @@ export class Horizon {
       }
       this.prog = prog;
       gl.useProgram(prog);
-      for (const n of ['uRes', 'uOff', 'uEl', 'uRoll', 'uDist', 'uFov', 'uTime', 'uTiles', 'uGas', 'uExp', 'uSpin', 'uHot', 'uTex', 'uNoise'])
-        this.loc[n] = gl.getUniformLocation(prog, n);
+      for (const n of UNIFORMS) this.loc[n] = gl.getUniformLocation(prog, n);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const p = gl.getAttribLocation(prog, 'p');
@@ -238,7 +260,7 @@ export class Horizon {
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, TILE_W, TILE_H, LAYERS);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, TILE_W, TILE_H, LAYERS + 1);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -254,12 +276,26 @@ export class Horizon {
   }
 
   private atlas = '';
+  private sheet: Blob | null = null;
+
+  /** A copy of one project picture, cut from the downloaded sheet. */
+  async picture(layer: number): Promise<HTMLCanvasElement> {
+    const all = await createImageBitmap(this.sheet!);
+    const c = document.createElement('canvas');
+    c.width = TILE_W;
+    c.height = TILE_H;
+    const [w, h] = [all.width / ATLAS_COLS, all.height / (LAYERS / ATLAS_COLS)];
+    c.getContext('2d')!.drawImage(all, (layer % ATLAS_COLS) * w, Math.floor(layer / ATLAS_COLS) * h, w, h, 0, 0, TILE_W, TILE_H);
+    all.close();
+    return c;
+  }
 
   /** Uploads the project tiles one per frame, then fades them in over the gas. */
   async load(url: string) {
     this.atlas = url;
     const { life } = this;
-    const bmp = await createImageBitmap(await download(url));
+    this.sheet = await download(url);
+    const bmp = await createImageBitmap(this.sheet);
     const until = (ok: () => boolean) =>
       new Promise<void>(res => {
         const tick = () => (ok() || this.disposed ? res() : requestAnimationFrame(tick));
@@ -284,6 +320,59 @@ export class Horizon {
     if (this.disposed || life !== this.life) return;
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     this.hasTiles = true;
+    this.paintOwn();
+    this.wake();
+  }
+
+  /**
+   * Gives the visitor a place in the disc, or changes the picture on it.
+   * `at` is the angle where a new tile opens: 0 is on the right, 90 in front of the camera, 180 on the left.
+   */
+  seat(pic: HTMLCanvasElement, at = 150) {
+    const { own } = this;
+    if (own.id < 0) own.id = mod(Math.floor(((at * RAD + this.spin[0]) / TAU) * LAYERS), LAYERS);
+    else if (own.k > 0.5) own.flash = 0.8;
+    own.pic = pic;
+    this.paintOwn();
+    this.wake();
+  }
+
+  /** Only this layer changes, so its smaller copies are made here and not for the whole texture at once. */
+  private paintOwn() {
+    const { gl } = this;
+    if (!this.own.pic || !this.hasTiles || gl.isContextLost()) return;
+    const c = document.createElement('canvas');
+    const x = c.getContext('2d')!;
+    let from: CanvasImageSource = this.own.pic;
+    gl.activeTexture(gl.TEXTURE0);
+    for (let i = 0; i < 10; i++) {
+      const w = Math.max(1, TILE_W >> i);
+      const h = Math.max(1, TILE_H >> i);
+      c.width = w;
+      c.height = h;
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(from, 0, 0, w, h);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, OWN, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      from = this.own.pic;
+    }
+  }
+
+  /** Turns the disc until the visitor's tile stands at this angle and keeps it there. `null` lets it go. */
+  hold(at: number | null) {
+    this.dock = at === null ? null : at * RAD;
+    if (this.still && at !== null && this.own.id >= 0) this.spin[0] = ((this.own.id + 0.5) / LAYERS) * TAU - at * RAD;
+    this.wake();
+  }
+
+  flash() {
+    this.own.flash = 1;
+    this.wake();
+  }
+
+  /** Dims every project except these. */
+  light(layers: number[] | null) {
+    this.only.on = !!layers;
+    if (layers) this.only.bits = layers.reduce((b, l) => b | (1 << l), 1 << OWN);
     this.wake();
   }
 
@@ -346,8 +435,12 @@ export class Horizon {
     if (this.still) {
       this.lit = 1;
       this.tilesReady = this.hasTiles ? 1 : 0;
+      this.own.k = 1;
+      this.own.flash = 0;
+      this.only.k = this.only.on ? 1 : 0;
       this.draw();
       this.show();
+      this.onFrame?.();
       return;
     }
     if (!this.active) return;
@@ -392,15 +485,21 @@ export class Horizon {
     const flow = dt * this.pace * this.pace * (3 - 2 * this.pace);
     this.time += flow;
     this.spinVel *= Math.exp(-dt * 1.5);
-    this.spin[0] = mod(this.spin[0] - flow * 0.042 - dt * this.spinVel, TAU);
-    this.spin[1] = mod(this.spin[1] - flow * 0.075 - dt * this.spinVel * 1.35, TAU);
+    // Tiles go the same way as the gas around them, and the near edge goes to the right.
+    this.spin[0] = mod(this.spin[0] + this.roll(dt, flow * 0.042 + dt * this.spinVel), TAU);
+    this.spin[1] = mod(this.spin[1] + flow * 0.075 + dt * this.spinVel * 1.35, TAU);
 
     const k = 1 - Math.exp(-dt * this.ease);
-    for (const key of KEYS) this.cur[key] += (this.goal[key] - this.cur[key]) * k;
+    for (const key of KEYS) if (key !== 'dist') this.cur[key] += (this.goal[key] - this.cur[key]) * k;
+    // Distance is felt as a ratio, and on the way into the hole it changes a thousandfold.
+    this.cur.dist *= Math.pow(this.goal.dist / this.cur.dist, k);
     const m = 1 - Math.exp(-dt * 3.2);
     this.mouse.x += (this.mouse.tx - this.mouse.x) * m;
     this.mouse.y += (this.mouse.ty - this.mouse.y) * m;
     this.hot.k += ((this.hot.on ? 1 : 0) - this.hot.k) * (1 - Math.exp(-dt * 9));
+    this.only.k += ((this.only.on ? 1 : 0) - this.only.k) * (1 - Math.exp(-dt * 2.6));
+    if (this.own.pic && this.hasTiles && this.shown) this.own.k = Math.min(1, this.own.k + dt / 1.2);
+    this.own.flash *= Math.exp(-dt * 1.6);
     this.lit = Math.min(1, this.lit + dt / 1.5);
     if (this.hasTiles) this.tilesReady = this.instant ? 1 : Math.min(1, this.tilesReady + dt / 1.1);
 
@@ -409,6 +508,7 @@ export class Horizon {
     const done = this.mute ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (done) this.queue.push(done);
     this.show();
+    this.onFrame?.();
   };
 
   /**
@@ -458,6 +558,18 @@ export class Horizon {
     s.judged = true;
   }
 
+  /** How far the outer ring turns in this frame. */
+  private roll(dt: number, free: number) {
+    const { own, dock } = this;
+    if (dock === null || own.id < 0) return free;
+    // A slow swing instead of a full stop: the tile is held by a hand, not nailed down.
+    const to = ((own.id + 0.5) / LAYERS) * TAU - dock - Math.sin(this.time * 0.23) * 0.07;
+    let left = mod(to - this.spin[0] + Math.PI, TAU) - Math.PI;
+    // The long way round looks natural, turning back does not.
+    if (left < -0.6) left += TAU;
+    return Math.min(left * (1 - Math.exp(-dt * 1.5)), dt * 1.7) + dt * this.spinVel;
+  }
+
   private pose() {
     const c = this.cur;
     const el = clamp(c.el + this.mouse.y * 3.2, 1.5, 89) * RAD;
@@ -475,7 +587,14 @@ export class Horizon {
     gl.uniform2f(loc.uOff, ox, oy);
     gl.uniform2f(loc.uEl, Math.sin(el), Math.cos(el));
     gl.uniform2f(loc.uRoll, Math.sin(roll), Math.cos(roll));
-    gl.uniform1f(loc.uDist, cur.dist * (1 + (1 - glow) * 0.22));
+    const dist = cur.dist * (1 + (1 - glow) * 0.22);
+    const u = 1 / dist;
+    // Hanging still is impossible at the horizon and below: there the camera falls whether it wants to or not.
+    const v = (dist < 1.02 ? 1 : cur.fall) * Math.sqrt(u);
+    const look = cur.look * RAD;
+    gl.uniform1f(loc.uDist, dist);
+    gl.uniform2f(loc.uFall, v, dist < 1.02 ? 1 : Math.sqrt((1 - u) / (1 - v * v)));
+    gl.uniform2f(loc.uLook, Math.sin(look), Math.cos(look));
     gl.uniform1f(loc.uFov, cur.fov);
     gl.uniform1f(loc.uTime, this.time);
     gl.uniform1f(loc.uTiles, cur.tiles * t * t * (3 - 2 * t));
@@ -483,19 +602,23 @@ export class Horizon {
     gl.uniform1f(loc.uExp, cur.exp * (1 + Math.sin(glow * Math.PI) * 0.9));
     gl.uniform2f(loc.uSpin, this.spin[0], this.spin[1]);
     gl.uniform3f(loc.uHot, this.hot.ring, this.hot.layer, this.hot.k);
+    const { own } = this;
+    gl.uniform4f(loc.uOwn, own.ring, own.id, own.pic ? own.k * own.k * (3 - 2 * own.k) : 0, own.flash);
+    gl.uniform1i(loc.uOnly, this.only.bits);
+    gl.uniform1f(loc.uDim, this.only.k);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   /**
-   * Which project is under the pointer? Bends the same light ray the shader does,
-   * so tiles stay clickable where they are seen, not where they "really" are.
+   * Where a ray from this point of the screen first meets the plane of the disc. Bends the same light
+   * the shader does, so things are found where they are seen, not where they "really" are.
    */
-  pick(clientX: number, clientY: number): Hit | null {
-    if (this.tilesReady < 0.5 || this.cur.tiles < 0.5) return null;
-    const box = this.canvas.getBoundingClientRect();
+  private trace(X: number, Y: number): { r: number; psi: number } | null {
     const { el, roll, ox, oy } = this.pose();
-    const x0 = (clientX - box.left - box.width / 2) / box.height - ox;
-    const y0 = (box.height / 2 - (clientY - box.top)) / box.height - oy;
+    const w0 = this.canvas.clientWidth;
+    const h0 = this.canvas.clientHeight;
+    const x0 = (X - w0 / 2) / h0 - ox;
+    const y0 = (h0 / 2 - Y) / h0 - oy;
     const x = Math.cos(roll) * x0 + Math.sin(roll) * y0;
     const y = -Math.sin(roll) * x0 + Math.cos(roll) * y0;
     const s = Math.sin(el);
@@ -520,18 +643,11 @@ export class Horizon {
       const dn = du + 0.5 * (k0 + 1.5 * un * un - un) * h;
       if (cross <= phi + h) {
         const uu = u + (un - u) * clamp((cross - phi) / h, 0, 1);
-        if (uu > 0.045 && uu < 1) {
-          const r = 1 / uu;
-          const ring = RINGS.findIndex(q => r > q.inner && r < q.outer);
-          if (ring >= 0) {
-            const px = r * Math.sin(cross) * e2[0];
-            const pz = r * (Math.cos(cross) * c + Math.sin(cross) * e2[2]);
-            const a = ((Math.atan2(pz, px) + this.spin[ring]) / TAU) * LAYERS;
-            const id = mod(Math.floor(a), LAYERS);
-            return { ring, layer: (id * 3 + ring * 4) % LAYERS };
-          }
-        }
-        cross += Math.PI;
+        if (uu <= 0.02 || uu >= 1) return null;
+        const r = 1 / uu;
+        const px = r * Math.sin(cross) * e2[0];
+        const pz = r * (Math.cos(cross) * c + Math.sin(cross) * e2[2]);
+        return { r, psi: Math.atan2(pz, px) };
       }
       phi += h;
       u = un;
@@ -539,6 +655,101 @@ export class Horizon {
       if (u <= 0 || u >= 1) return null;
     }
     return null;
+  }
+
+  /** Nothing on the disc can be pointed at while the camera falls or the pictures are not there yet. */
+  private get readable() {
+    return this.tilesReady >= 0.5 && this.cur.tiles >= 0.5 && this.cur.fall <= 0.01;
+  }
+
+  /** Which tile is under the pointer? */
+  pick(clientX: number, clientY: number): Hit | null {
+    if (!this.readable) return null;
+    const box = this.canvas.getBoundingClientRect();
+    const at = this.trace(clientX - box.left, clientY - box.top);
+    if (!at) return null;
+    const ring = RINGS.findIndex(q => at.r > q.inner && at.r < q.outer);
+    if (ring < 0) return null;
+    const id = mod(Math.floor(((at.psi + this.spin[ring]) / TAU) * LAYERS), LAYERS);
+    const mine = this.own.k > 0.5 && ring === this.own.ring && id === this.own.id;
+    return { ring, id, layer: mine ? OWN : (id * 3 + ring * 4) % LAYERS };
+  }
+
+  /** The other way round: where on the screen a point of the disc is seen. A few steps of Newton's method. */
+  private find(r: number, psi: number, near?: Point | null): Point | null {
+    const X = r * Math.cos(psi);
+    const Z = r * Math.sin(psi);
+    const miss = (p: Point): [number, number] | null => {
+      const t = this.trace(p.x, p.y);
+      return t && [t.r * Math.cos(t.psi) - X, t.r * Math.sin(t.psi) - Z];
+    };
+    let p = near ?? this.guess(X, Z);
+    if (!p) return null;
+    p = { ...p };
+    for (let i = 0; i < 9; i++) {
+      const m = miss(p);
+      if (!m) return null;
+      if (Math.hypot(m[0], m[1]) < 0.015) return p;
+      const a = miss({ x: p.x + 1, y: p.y });
+      const b = miss({ x: p.x, y: p.y + 1 });
+      if (!a || !b) return null;
+      const [ax, az, bx, bz] = [a[0] - m[0], a[1] - m[1], b[0] - m[0], b[1] - m[1]];
+      const det = ax * bz - bx * az;
+      if (Math.abs(det) < 1e-9) return null;
+      const dx = (m[0] * bz - m[1] * bx) / det;
+      const dy = (m[1] * ax - m[0] * az) / det;
+      const k = Math.min(1, 60 / Math.hypot(dx, dy));
+      p.x -= dx * k;
+      p.y -= dy * k;
+    }
+    return null;
+  }
+
+  /** Looks around the hole for a ray that lands near the wanted point. */
+  private guess(X: number, Z: number): Point | null {
+    const { ox, oy } = this.pose();
+    const h = this.canvas.clientHeight;
+    const cx = this.canvas.clientWidth / 2 + ox * h;
+    const cy = h / 2 - oy * h;
+    const size = (this.cur.fov * h) / this.cur.dist;
+    let best: Point | null = null;
+    let least = 4;
+    for (let i = 0; i < 36; i++)
+      for (let k = 2; k < 9; k++) {
+        const p = { x: cx + Math.cos((i / 36) * TAU) * size * k, y: cy + Math.sin((i / 36) * TAU) * size * k };
+        const t = this.trace(p.x, p.y);
+        const far = t ? Math.hypot(t.r * Math.cos(t.psi) - X, t.r * Math.sin(t.psi) - Z) : 99;
+        if (far < least) {
+          least = far;
+          best = p;
+        }
+      }
+    return best;
+  }
+
+  /**
+   * A point of the visitor's tile on the screen and the angle at which the tile stands now, in degrees.
+   * `u` runs along the edge, `v` from the hole outwards, both 0..1.
+   */
+  spot(u = 0.5, v = 0.5): (Point & { at: number }) | null {
+    const { own, near } = this;
+    if (!this.readable || own.k < 0.35) return null;
+    const q = RINGS[own.ring];
+    const place = (x: number) => ((own.id + x) / LAYERS) * TAU - this.spin[own.ring];
+    const [r, psi, key] = [q.inner + (q.outer - q.inner) * v, place(0.03 + u * 0.94), `${u} ${v}`];
+    const was = near.get(key);
+    const p = (was && this.find(r, psi, was)) || this.find(r, psi);
+    near.set(key, p);
+    return p && { ...p, at: mod(place(0.5), TAU) / RAD };
+  }
+
+  /** Corners of a tile on the screen, in the order of its picture: left top, right top, right bottom, left bottom. */
+  corners({ ring, id }: Hit): Point[] | null {
+    if (!this.readable) return null;
+    const q = RINGS[ring];
+    const at = (u: number, r: number) => this.find(r, ((id + 0.03 + u * 0.94) / LAYERS) * TAU - this.spin[ring]);
+    const all = [at(0, q.outer), at(1, q.outer), at(1, q.inner), at(0, q.inner)];
+    return all.every(Boolean) ? (all as Point[]) : null;
   }
 
   dispose() {

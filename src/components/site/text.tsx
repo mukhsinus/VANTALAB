@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ElementType, type ReactNode } from 'react';
+import { Fragment, useEffect, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { reducedMotion, useReveal } from '@/lib/motion';
 
 interface PullProps {
@@ -14,7 +14,8 @@ interface PullProps {
  */
 export function Pull({ children, as: Tag = 'h2', className = 't-2', id }: PullProps) {
   const ref = useReveal<HTMLHeadingElement>();
-  const words = children.split(' ');
+  // «интернет-магазинов» may break after the hyphen: on a phone it is wider than the screen.
+  const words = children.split(' ').map(w => w.split(/(?<=-)/));
 
   useEffect(() => {
     const el = ref.current;
@@ -41,13 +42,15 @@ export function Pull({ children, as: Tag = 'h2', className = 't-2', id }: PullPr
 
   return (
     <Tag ref={ref} id={id} className={`pull ${className}`}>
-      {words.map((w, i) => (
-        <span key={`${w}${i}`}>
-          <span className="w" style={{ '--i': i } as CSSProperties}>
-            <span>{w}</span>
-          </span>
+      {words.map((parts, i) => (
+        <Fragment key={i}>
+          {parts.map(part => (
+            <span key={part} className="w" style={{ '--i': i } as CSSProperties}>
+              <span>{part}</span>
+            </span>
+          ))}
           {i < words.length - 1 ? ' ' : ''}
-        </span>
+        </Fragment>
       ))}
     </Tag>
   );

@@ -16,9 +16,30 @@
 .page-head + .dome {
   margin-top: 0;
 }
+.page-head[data-long='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.78) 24%, transparent 66%);
+  pointer-events: none;
+}
+.page-head[data-long='true'] .t-1 {
+  max-width: 12.5em;
+  font-size: clamp(2.1rem, 4.7vw, 5.2rem);
+}
+@media (max-width: 899px) {
+  .page-head[data-long='true']::before {
+    background: linear-gradient(transparent 30%, rgb(0 0 0 / 0.6) 62%);
+  }
+}
 .page-head > .wrap {
+  position: relative;
   display: grid;
   gap: 1.5rem;
+  pointer-events: none;
+}
+.page-head > .wrap :is(a, button) {
+  pointer-events: auto;
 }
 .page-head .t-lead {
   max-width: 33rem;
@@ -26,6 +47,9 @@
 }
 .page-head .hero-cta {
   margin-top: 0.75rem;
+}
+.page-head .facts + .hero-cta {
+  margin-top: 2rem;
 }
 
 /* ───────── Портфолио ───────── */
@@ -103,7 +127,7 @@
   justify-items: start;
   gap: 0.55rem;
 }
-.pcase h2 {
+.pcase :is(h2, h3) {
   font-weight: 560;
   font-stretch: 151%;
   font-size: clamp(1.6rem, 2.7vw, 2.9rem);

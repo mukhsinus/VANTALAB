@@ -1,10 +1,12 @@
-import type { PointerEvent, ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useLang } from '@/i18n';
 import { priceFrom } from '@/i18n/format';
-import { SERVICES, type Service, type ServiceId } from '@/data/pricing';
-import { setBrief, termText } from '@/lib/brief';
+import { pathOf, type OfferId } from '@/data/pages';
+import { SERVICES, type ServiceId } from '@/data/pricing';
+import { termText } from '@/lib/brief';
 import { A } from '@/lib/nav';
 import { ArrowRight } from '@/components/site/icons';
+import { Row } from '@/components/site/Row';
 import { Pull, Rise } from '@/components/site/text';
 
 /** Маленькие сцены: чем занят каждый тип сайта, пока вы спите. Только CSS. */
@@ -36,65 +38,60 @@ const SCENES: Record<ServiceId, ReactNode> = {
   ),
 };
 
-function Row({ item, detailed }: { item: Service; detailed: boolean }) {
-  const { t } = useLang();
-  const copy = t.services.items[item.id];
-  // The dark layer opens from the point where the cursor came in, like a horizon.
-  const enter = (e: PointerEvent<HTMLAnchorElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
-  };
-  const body = (
-    <>
-      <span className="svc-name">{copy.name}</span>
-      <span className="svc-about">
-        <span className="svc-text">{copy.text}</span>
-        {detailed && (
-          <span className="svc-list">
-            {copy.features.map(f => (
-              <span key={f}>{f}</span>
-            ))}
-          </span>
-        )}
-      </span>
-      <span className="svc-price">
-        <strong>{priceFrom(t, item.usd)}</strong>
-        <small>{termText(t, item.id)}</small>
-      </span>
-    </>
-  );
-  return (
-    <li>
-      <A
-        to="/#estimate"
-        className="svc"
-        onPointerEnter={enter}
-        onPointerLeave={enter}
-        onClick={() => setBrief({ kind: item.id })}
-      >
-        <span className="svc-in">
-          {body}
-          <span className="svc-go">
-            <ArrowRight />
-          </span>
-        </span>
-        <span className="svc-in svc-dark night" aria-hidden="true">
-          {body}
-          <span className="svc-scene">{SCENES[item.id]}</span>
-        </span>
-      </A>
-    </li>
-  );
-}
+/** Куда ведёт строка прайса. */
+const PAGE: Record<ServiceId, OfferId> = {
+  landing: 'landing',
+  corporate: 'corporate-website',
+  shop: 'online-store',
+  webapp: 'software',
+  bot: 'telegram-bot',
+};
 
 export function ServiceRows({ detailed = false }: { detailed?: boolean }) {
+  const { t } = useLang();
   return (
-    <ul className="svc-rows" data-detailed={detailed}>
-      {SERVICES.map(s => (
-        <Row key={s.id} item={s} detailed={detailed} />
-      ))}
-    </ul>
+    <>
+      <ul className="svc-rows" data-detailed={detailed}>
+        {SERVICES.map(s => {
+          const copy = t.services.items[s.id];
+          return (
+            <Row
+              key={s.id}
+              to={pathOf(PAGE[s.id])}
+              name={copy.name}
+              scene={SCENES[s.id]}
+              about={
+                <>
+                  <span className="svc-text">{copy.text}</span>{' '}
+                  {detailed && (
+                    <span className="svc-list">
+                      {copy.features.map(f => (
+                        <Fragment key={f}>
+                          <span>{f}</span>{' '}
+                        </Fragment>
+                      ))}
+                    </span>
+                  )}
+                </>
+              }
+              side={
+                <>
+                  <strong>{priceFrom(t, s.usd)}</strong> <small>{termText(t, s.id)}</small>
+                </>
+              }
+            />
+          );
+        })}
+      </ul>
+      <p className="svc-more">
+        {(['crm', 'mvp'] as const).map(id => (
+          <A key={id} to={pathOf(id)} className="link">
+            {t.pages[id]}
+            <ArrowRight />
+          </A>
+        ))}
+      </p>
+    </>
   );
 }
 

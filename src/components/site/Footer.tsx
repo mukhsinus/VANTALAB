@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/i18n';
+import { GUIDES, OFFERS, pathOf, type PageId } from '@/data/pages';
 import { SITE, phoneLink, telegramLink, whatsappLink } from '@/data/site';
 import { A } from '@/lib/nav';
 import { finePointer, reducedMotion, useOnScreen } from '@/lib/motion';
@@ -67,18 +68,54 @@ function Pressure() {
   );
 }
 
+const STUDIO = [
+  ['/portfolio', 'work'],
+  ['/services', 'services'],
+  ['/about', 'about'],
+  ['/guides', 'guides'],
+  ['/contact', 'contact'],
+] as const;
+
+/** Столбец ссылок на свои страницы. */
+function Column({ title, ids }: { title: string; ids: PageId[] }) {
+  const { t } = useLang();
+  return (
+    <nav className="foot-col" aria-label={title}>
+      <h2>{title}</h2>
+      {ids.map(id => (
+        <A key={id} to={pathOf(id)}>
+          {t.pages[id]}
+        </A>
+      ))}
+    </nav>
+  );
+}
+
 export function Footer() {
   const { t } = useLang();
+  const f = t.footer;
   return (
     <footer className="foot night">
       <div className="wrap foot-grid">
-        <p className="foot-tag">{t.footer.tagline}</p>
-        <nav className="foot-col">
-          <A to="/portfolio">{t.nav.work}</A>
-          <A to="/services">{t.nav.services}</A>
-          <A to="/contact">{t.nav.contact}</A>
+        <div className="foot-tag">
+          <p>{f.tagline}</p>
+          <p className="foot-time">
+            {f.time}
+            <TashkentTime />
+          </p>
+        </div>
+        <Column title={f.services} ids={OFFERS.map(o => o.id)} />
+        <Column title={f.guides} ids={GUIDES.map(g => g.id)} />
+        <nav className="foot-col" aria-label={f.studio}>
+          <h2>{f.studio}</h2>
+          {STUDIO.map(([to, key]) => (
+            <A key={to} to={to}>
+              {t.nav[key]}
+            </A>
+          ))}
         </nav>
         <div className="foot-col">
+          <h2>{f.contacts}</h2>
           <a href={telegramLink(t.cta.greeting)} target="_blank" rel="noopener" onClick={() => track('telegram', { from: 'footer' })}>
             Telegram
           </a>
@@ -92,13 +129,9 @@ export function Footer() {
             {SITE.email}
           </a>
         </div>
-        <p className="foot-time">
-          {t.footer.time}
-          <TashkentTime />
-        </p>
       </div>
       <Pressure />
-      <p className="wrap foot-legal">© VANTA LAB. {t.footer.rights}</p>
+      <p className="wrap foot-legal">© VANTA LAB. {f.rights}</p>
     </footer>
   );
 }

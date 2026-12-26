@@ -3,7 +3,7 @@
   position: relative;
 }
 .js .hero {
-  height: 340svh;
+  height: 400svh;
 }
 .hero-pin {
   position: sticky;
@@ -43,14 +43,14 @@
   transition: visibility 0s 0.9s;
 }
 
-.hero-disc {
+.disc {
   position: absolute;
   inset: 0;
   touch-action: pan-y;
   cursor: grab;
   user-select: none;
 }
-.hero-disc:active {
+.disc:active {
   cursor: grabbing;
 }
 
@@ -215,7 +215,7 @@ html:not(.lit) .hero-hint {
   }
 }
 
-.hero-tip {
+.disc-tip {
   position: absolute;
   left: 0;
   top: 0;
@@ -230,13 +230,90 @@ html:not(.lit) .hero-hint {
   opacity: 0;
   transition: opacity 0.2s;
 }
-.hero-tip[data-on='true'] {
+.disc-tip[data-on='true'] {
   opacity: 1;
+}
+
+/* Имя плитки посетителя: летит вместе с ней. Точка на плитке, от неё линия, на линии текст. */
+.seat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s,
+    visibility 0.6s;
+  will-change: transform;
+}
+.seat[data-on='true'] {
+  opacity: 1;
+  visibility: visible;
+}
+.seat::before {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 0.25);
+}
+.seat::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 3.75rem;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.35), #fff);
+}
+.seat a {
+  position: absolute;
+  right: 4.5rem;
+  display: grid;
+  gap: 0.1rem;
+  text-align: right;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: rgb(var(--fg) / 0.86);
+}
+.seat strong {
+  font-family: var(--display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  font-stretch: 116%;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.seat[data-under='true']::after {
+  right: -0.5px;
+  width: 1px;
+  height: 1.6rem;
+  background: linear-gradient(#fff, rgb(255 255 255 / 0.35));
+}
+.seat[data-under='true'] a {
+  right: auto;
+  top: 1.95rem;
+  text-align: center;
+  transform: translateX(calc(-50% + var(--shift, 0px)));
+  color: #fff;
+  text-shadow:
+    0 0 0.4rem #000,
+    0 0 1.4rem #000;
+}
+@media (hover: hover) {
+  .seat a:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
 }
 
 @media (max-width: 899px) {
   .js .hero {
-    height: 300svh;
+    height: 350svh;
   }
   .hero-cta .btn {
     flex: 1 1 auto;

@@ -1,15 +1,133 @@
-/* ───────── Расчёт: слева отмечаете, справа пишется сообщение ───────── */
+/* ───────── Расчёт: пишете строку и отмечаете, а рядом собирается сайт ───────── */
 .est-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+.est-ask {
+  order: 1;
   display: grid;
-  gap: 2.5rem;
+  gap: 1.1rem;
+}
+.est-about {
+  position: relative;
+}
+.est-about input {
+  position: relative;
+  width: 100%;
+  height: clamp(4rem, 5.6vw, 5rem);
+  padding-inline: clamp(1.3rem, 2vw, 1.75rem);
+  border: 0;
+  border-radius: 1.35rem;
+  background: #fff;
+  color: rgb(var(--fg));
+  font-weight: 500;
+  font-size: clamp(1.125rem, 1.5vw, 1.4rem);
+  text-overflow: ellipsis;
+  outline: none;
+}
+.est-about input::placeholder {
+  color: rgb(var(--fg3));
+  opacity: 1;
+}
+.est-about input[data-live='true']::placeholder {
+  color: rgb(var(--fg));
+}
+/* Кольцо вокруг строки, как у кнопок: бежит, пока в ней печатают. */
+.est-about::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(1.35rem + 4px);
+  background: conic-gradient(
+    from var(--ang),
+    transparent 0 42%,
+    var(--hot) 58%,
+    rgb(var(--fg)) 78%,
+    var(--cool) 92%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 0.4s;
+  animation: ring 3.2s linear infinite paused;
+}
+.est-about:focus-within::before,
+.est-about:has([data-live='true'])::before {
+  opacity: 1;
+  animation-play-state: running;
+}
+.est-tries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.35rem;
+}
+.est-tries button {
+  padding-block: 0.4rem;
+  color: rgb(var(--fg2));
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.3rem) / 100% 1px no-repeat;
+  transition:
+    color 0.25s,
+    background-size 0.5s var(--ease);
+}
+.est-tries button[aria-pressed='true'] {
+  color: rgb(var(--fg));
+}
+@media (hover: hover) {
+  .est-tries button:hover {
+    color: rgb(var(--fg));
+    background-size: 0 1px;
+    background-position: 100% calc(100% - 0.3rem);
+  }
+}
+.est-side {
+  display: contents;
+}
+.est-view {
+  order: 2;
+  --mini-h: clamp(13.5rem, 34svh, 17rem);
+  position: sticky;
+  top: 0.6rem;
+  z-index: 6;
+  margin-inline: calc(var(--gut) * -0.45);
+  height: calc(var(--mini-h) + 0.8rem);
+  padding: 0.4rem;
+  border-radius: 1.9rem;
+  background: #000;
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.28);
+  transition: transform 0.6s var(--ease);
 }
 .est-pick {
+  order: 3;
   display: grid;
   align-content: start;
   gap: clamp(2.25rem, 3.6vw, 3.25rem);
 }
 .est-pick legend {
   margin-bottom: 1.1rem;
+}
+.est-colors > div {
+  display: flex;
+  gap: 0.85rem;
+}
+.est-colors label {
+  cursor: pointer;
+}
+.est-colors span {
+  display: block;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  border: 0.3rem solid rgb(var(--bg));
+  background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%);
+  box-shadow: 0 0 0 1.5px rgb(var(--line) / 0.22);
+  transition: box-shadow 0.3s;
+}
+.est-colors input:checked + span {
+  box-shadow: 0 0 0 2.5px rgb(var(--fg));
+}
+.est-colors input:focus-visible + span {
+  outline: 2px solid rgb(var(--fg));
+  outline-offset: 5px;
 }
 .kinds {
   display: grid;
@@ -76,83 +194,36 @@
 }
 
 .est-panel {
+  order: 4;
   display: grid;
+  gap: 1.1rem;
+  padding: 1.35rem 1.4rem 1.5rem;
   border-radius: clamp(1.6rem, 2.6vw, 2.4rem);
   background: #000;
-  overflow: hidden;
 }
-.est-panel header {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 1.15rem 1.4rem;
-  border-bottom: 1px solid rgb(var(--line) / var(--line-a));
+.est-cap,
+.est-note {
+  font-size: 0.9375rem;
+  color: rgb(var(--fg3));
 }
-.est-panel header > span:last-child {
-  display: grid;
-  line-height: 1.3;
-}
-.est-panel header small {
+.est-msg summary {
   font-size: 0.9375rem;
   color: rgb(var(--fg2));
+  cursor: pointer;
 }
-.est-face {
-  position: relative;
-  display: grid;
-  place-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  background: #fff;
-  color: #000;
-}
-.est-face svg {
-  width: 1.6rem;
-}
-.est-face::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: #46d17c;
-  box-shadow: 0 0 0 2.5px #000;
-}
-.est-chat {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 13.5rem;
-  padding: 1.25rem 1.4rem;
-  background: radial-gradient(120% 90% at 85% 110%, rgb(60 105 160 / 0.42), transparent 70%);
-}
-.est-empty {
-  margin-block: auto;
-  max-width: 19rem;
-  color: rgb(var(--fg2));
+.est-msg .bubble {
+  margin-top: 0.8rem;
 }
 .bubble {
-  align-self: flex-end;
-  max-width: 92%;
   padding: 0.8rem 1.1rem 0.85rem;
   border-radius: 1.25rem 1.25rem 0.35rem 1.25rem;
   background: #2b5f93;
   color: #fff;
   line-height: 1.42;
-  animation: bubble 0.6s var(--ease);
-  transform-origin: 100% 100%;
 }
 .bubble > span {
   display: block;
   animation: line-in 0.6s var(--ease);
-}
-@keyframes bubble {
-  from {
-    transform: scale(0.8);
-    opacity: 0;
-  }
 }
 @keyframes line-in {
   from {
@@ -160,34 +231,28 @@
     opacity: 0;
   }
 }
-.est-sum {
-  display: grid;
-  gap: 1.1rem;
-  padding: 1.35rem 1.4rem 1.5rem;
-  border-top: 1px solid rgb(var(--line) / var(--line-a));
-}
-.est-sum dl {
+.est-panel dl {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
   gap: 0.75rem 2rem;
 }
-.est-sum dt {
+.est-panel dt {
   font-size: 0.9375rem;
   color: rgb(var(--fg2));
 }
-.est-sum dd {
+.est-panel dd {
   font-weight: 600;
   font-size: 1.0625rem;
   line-height: 1.35;
 }
-.est-sum dd.t-num {
+.est-panel dd.t-num {
   font-size: clamp(2.2rem, 3.1vw, 3.1rem);
   line-height: 1.1;
   white-space: nowrap;
 }
-.est-sum dd i {
+.est-panel dd i {
   font-style: normal;
   font-family: var(--text);
   font-stretch: 100%;
@@ -201,11 +266,11 @@
 .est-send {
   width: 100%;
 }
-.est-sum form {
+.est-panel form {
   display: grid;
   gap: 0.5rem;
 }
-.est-sum form label {
+.est-panel form label {
   font-size: 0.9375rem;
   color: rgb(var(--fg2));
 }
@@ -278,11 +343,6 @@
   background: #46d17c;
   color: #000;
 }
-.est-note {
-  font-size: 0.9375rem;
-  color: rgb(var(--fg3));
-}
-
 /* Телефон: цена и отправка всегда под рукой, пока отмечаете. */
 .est-bar {
   position: sticky;
@@ -323,17 +383,49 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+@media (max-width: 999px) {
+  /* Клавиатура занимает половину экрана: на время ввода номера набросок уходит. */
+  .est-grid:has(#est-contact:focus) .est-view {
+    transform: translateY(-130%);
+  }
+}
 @media (min-width: 1000px) {
   .est-bar {
     display: none;
   }
   .est-grid {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 5vw;
-    align-items: start;
+    display: grid;
+    grid-template: 'ask side' auto 'pick side' 1fr / minmax(0, 13fr) minmax(0, 11fr);
+    gap: clamp(2.5rem, 3.8vw, 3.5rem) 4.5vw;
+  }
+  .est-ask {
+    grid-area: ask;
+  }
+  .est-pick {
+    grid-area: pick;
+  }
+  .est-side {
+    grid-area: side;
+    display: block;
+    align-self: start;
+    position: sticky;
+    top: max(1rem, calc((100svh - 48rem) / 2));
+    border-radius: clamp(1.6rem, 2.6vw, 2.4rem);
+    background: #000;
+  }
+  .est-view {
+    --mini-h: clamp(14rem, calc(100svh - 25rem), 27rem);
+    --mini-r: 1.85rem;
+    position: static;
+    margin: 0;
+    height: calc(var(--mini-h) + 0.55rem);
+    padding: 0.55rem 0.55rem 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
   .est-panel {
-    position: sticky;
-    top: max(1.5rem, calc((100svh - 41rem) / 2));
+    padding: 0.85rem 1.6rem 1.5rem;
+    background: none;
   }
 }

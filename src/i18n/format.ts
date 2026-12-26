@@ -51,3 +51,9 @@ export function inline(label: string): string {
   const acronym = second !== second.toLowerCase();
   return acronym || /^(Telegram|WhatsApp)/.test(label) ? label : first.toLowerCase() + label.slice(1);
 }
+
+/** «26 декабря 2026» / "26 December 2026" / «2026-yil 26-dekabr». Browsers do not agree on Uzbek dates, so the words are ours. */
+export function dateText(t: Dict, iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return fill(t.guides.date, { d: String(d), m: t.guides.months[m - 1], y: String(y) });
+}

@@ -3,15 +3,16 @@ import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { loadDict, localize, splitPath, useLang, type Lang } from '@/i18n';
 import { preloadRoute } from '@/routes';
+import { prepareFlight, type Card } from './flight';
 import { reducedMotion, scrollToTarget } from './motion';
 
-type WithTransition = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+type WithTransition = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
 
 /** Loads what the next page needs, then lets the current one fall into the hole. */
 export function useGo() {
   const navigate = useNavigate();
   return useCallback(
-    async (to: string, opts: { keepScroll?: boolean } = {}) => {
+    async (to: string, opts: { keepScroll?: boolean; card?: Promise<Card> } = {}) => {
       const [path, hash] = to.split('#');
       const here = window.location.pathname.replace(/\/+$/, '') || '/';
       if (hash && (path === '' || path === here)) {
@@ -22,11 +23,20 @@ export function useGo() {
           return;
         }
       }
-      await Promise.all([preloadRoute(path), loadDict(splitPath(path).lang)]).catch(() => undefined);
+      const [card] = await Promise.all([
+        opts.card?.catch(() => null),
+        Promise.all([preloadRoute(path), loadDict(splitPath(path).lang)]).catch(() => undefined),
+      ]);
       const move = () => flushSync(() => navigate(to, { state: { keepScroll: opts.keepScroll } }));
       const doc = document as WithTransition;
-      if (doc.startViewTransition && !reducedMotion() && !opts.keepScroll) doc.startViewTransition(move);
-      else move();
+      if (!doc.startViewTransition || reducedMotion() || opts.keepScroll) return move();
+      const flight = prepareFlight(path, card);
+      const change = doc.startViewTransition(() => {
+        move();
+        flight?.land();
+      });
+      change.ready.then(() => flight?.fly()).catch(() => undefined);
+      change.finished.catch(() => undefined).then(() => flight?.end());
     },
     [navigate],
   );

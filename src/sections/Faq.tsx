@@ -1,10 +1,12 @@
 import { useId, useState } from 'react';
 import { useLang } from '@/i18n';
-import { faqAnswers } from '@/lib/seo';
+import type { Answer } from '@/content/types';
 import { Plus } from '@/components/site/icons';
+import { Rich } from '@/components/site/Rich';
 import { Pull } from '@/components/site/text';
 
-export function Faq() {
+/** Без списка показывает общие вопросы о студии. */
+export function Faq({ items }: { items?: Answer[] }) {
   const { t } = useLang();
   const [open, setOpen] = useState(0);
   const id = useId();
@@ -12,7 +14,7 @@ export function Faq() {
     <section className="wrap faq" id="faq">
       <Pull>{t.faq.title}</Pull>
       <div className="faq-list">
-        {faqAnswers(t).map((item, i) => {
+        {(items ?? t.faq.items).map((item, i) => {
           const on = open === i;
           return (
             <div key={item.q} className="faq-item" data-open={on}>
@@ -30,7 +32,9 @@ export function Faq() {
               </h3>
               <div id={`${id}a${i}`} role="region" aria-labelledby={`${id}q${i}`} className="faq-body">
                 <div>
-                  <p>{item.a}</p>
+                  <p>
+                    <Rich>{item.a}</Rich>
+                  </p>
                 </div>
               </div>
             </div>

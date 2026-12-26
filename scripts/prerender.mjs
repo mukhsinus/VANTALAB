@@ -16,21 +16,19 @@ const printTag = tag => {
   return `<link rel="${tag[1]}"${tag[2] ? ` hreflang="${tag[2]}"` : ''} href="${esc(tag[3])}" />`;
 };
 
-const pageModule = p =>
-  p === '/'
-    ? 'Index'
-    : p === '/services'
-      ? 'Services'
-      : p === '/portfolio'
-        ? 'Portfolio'
-        : p.startsWith('/portfolio/')
-          ? 'Case'
-          : p === '/contact'
-            ? 'Contact'
-            : 'NotFound';
+const PAGES = {
+  '/': 'Index',
+  '/services': 'Services',
+  '/portfolio': 'Portfolio',
+  '/contact': 'Contact',
+  '/about': 'About',
+  '/guides': 'Guides',
+};
+const CHILDREN = { services: 'Offer', portfolio: 'Case', guides: 'Guide' };
+const pageModule = p => PAGES[p] ?? CHILDREN[p.split('/')[1]] ?? 'NotFound';
 
 export async function prerender({ dist, ssr }) {
-  const { render, PATHS, LANGS, localize, absolute } = await import(pathToFileURL(path.join(ssr, 'entry-server.js')).href);
+  const { render, changed, llms, PATHS, LANGS, localize, absolute } = await import(pathToFileURL(path.join(ssr, 'entry-server.js')).href);
   let template = await readFile(path.join(dist, 'index.html'), 'utf8');
   const manifest = JSON.parse(await readFile(path.join(dist, '.vite/manifest.json'), 'utf8'));
   const assets = await readdir(path.join(dist, 'assets'));
@@ -55,7 +53,7 @@ export async function prerender({ dist, ssr }) {
   };
   const entry = chunks('index.html');
   const preload = (lang, p) =>
-    [`src/pages/${pageModule(p)}.tsx`, `src/i18n/${lang}.ts`]
+    [`src/pages/${pageModule(p)}.tsx`, `src/i18n/${lang}.ts`, `src/content/${lang}/${p.split('/').pop()}.ts`]
       .flatMap(k => [...chunks(k)])
       .filter((f, i, all) => !entry.has(f) && all.indexOf(f) === i)
       .map(f => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${f}" />`);
@@ -67,7 +65,7 @@ export async function prerender({ dist, ssr }) {
     });
 
   const write = async (url, file, p) => {
-    const { app, lang, meta, tags } = await render(url);
+    const { app, lang, meta, tags, jsonLd } = await render(url);
     if ((app.match(/<h1[\s>]/g) ?? []).length !== 1) throw new Error(`prerender: на ${url} должен быть ровно один h1`);
     await access(path.join(dist, meta.image)).catch(() => {
       throw new Error(`prerender: нет картинки ${meta.image} для ${url}`);
@@ -76,11 +74,11 @@ export async function prerender({ dist, ssr }) {
       ...tags.map(printTag),
       ...fonts(lang),
       ...preload(lang, p),
-      ...(meta.jsonLd.length
+      ...(jsonLd.length
         ? [
             `<script type="application/ld+json">${JSON.stringify({
               '@context': 'https://schema.org',
-              '@graph': meta.jsonLd,
+              '@graph': jsonLd,
             }).replace(/</g, '\\u003c')}</script>`,
           ]
         : []),
@@ -106,17 +104,18 @@ export async function prerender({ dist, ssr }) {
     await write(localize(lang, '/404'), localize(lang, '/404.html').slice(1), '/404');
   }
 
-  const today = new Date().toISOString().slice(0, 10);
   const urls = PATHS.flatMap(p => {
     const alternates = [...LANGS.map(l => [l, absolute(l, p)]), ['x-default', absolute('ru', p)]]
       .map(([l, href]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}" />`)
       .join('\n');
-    return LANGS.map(l => `  <url>\n    <loc>${absolute(l, p)}</loc>\n    <lastmod>${today}</lastmod>\n${alternates}\n  </url>`);
+    return LANGS.map(l => `  <url>\n    <loc>${absolute(l, p)}</loc>\n    <lastmod>${changed(p)}</lastmod>\n${alternates}\n  </url>`);
   });
   await writeFile(
     path.join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,
   );
+
+  await writeFile(path.join(dist, 'llms.txt'), await llms());
 
   await rm(path.join(dist, '.vite'), { recursive: true, force: true });
   await rm(ssr, { recursive: true, force: true });

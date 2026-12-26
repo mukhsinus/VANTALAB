@@ -1,0 +1,345 @@
+/* ───────── Страница услуги ───────── */
+
+/* В светлой странице настоящее отверстие, за ним живая дыра. Без движения это список и картинка. */
+.relief {
+  position: relative;
+  z-index: 2;
+  margin-top: var(--arc);
+}
+.relief + .dome {
+  margin-top: -1px;
+  padding-top: calc(var(--sec) * 0.75);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.relief-sky {
+  position: absolute;
+  inset: calc(var(--arc) * -1) 0 0;
+  border-top-left-radius: 50% var(--arc);
+  border-top-right-radius: 50% var(--arc);
+  background: rgb(var(--bg));
+}
+.relief-grid {
+  position: relative;
+  display: grid;
+  gap: 3rem 5vw;
+  align-items: center;
+  padding-top: calc(var(--sec) * 0.35);
+}
+.relief-side {
+  display: grid;
+  align-items: center;
+  gap: 3rem;
+}
+.relief-now ul {
+  display: grid;
+  gap: 0.75em;
+  margin-top: clamp(1.1rem, 4svh, 2.75rem);
+  font-family: var(--display);
+  font-weight: 540;
+  font-stretch: 112%;
+  font-size: clamp(1.1875rem, 2.2vw, 2.4rem);
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.relief-after p {
+  max-width: 33rem;
+  margin-top: 1.35rem;
+}
+.relief-place {
+  container-type: size;
+  height: clamp(15rem, 66vw, 24rem);
+}
+.relief-panel {
+  position: relative;
+  width: 100cqw;
+  height: 100cqh;
+  padding: 0.5rem;
+  border-radius: 2.1rem;
+  background: #000;
+}
+.relief-panel > div {
+  --mini-h: 100%;
+  --mini-r: 1.65rem;
+  height: 100%;
+}
+.relief-rim,
+.relief-fall {
+  display: none;
+}
+html:not(.js) .relief-place {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .relief-grid {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+  }
+  .relief-place {
+    height: min(70svh, 36vw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .relief {
+    height: 330svh;
+  }
+  .js .relief-pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 32rem;
+    overflow-x: clip;
+  }
+  .js .relief-pin:not([data-dark='true']) .relief-sky {
+    background: radial-gradient(
+      circle var(--r, 0px) at var(--x, 50%) calc(var(--y, 50%) + var(--arc)),
+      transparent calc(100% - 1px),
+      rgb(var(--bg)) 100%
+    );
+  }
+  .js .relief-grid {
+    height: 100%;
+    padding-top: var(--head);
+    padding-bottom: 2rem;
+  }
+  .js .relief-now,
+  .js .relief-after {
+    grid-area: 1 / 1;
+  }
+  .js .relief-after {
+    visibility: hidden;
+  }
+  .js .relief-panel {
+    visibility: hidden;
+  }
+  .js .relief-pin[data-dark='true'] .relief-panel {
+    visibility: visible;
+  }
+  .js .relief-panel > div {
+    opacity: calc((var(--k, 0) - 0.3) * 1.7);
+    transform: scale(calc(0.82 + 0.18 * var(--k, 0)));
+  }
+  /* Край отверстия: свет падает сверху, поэтому блестит нижняя кромка. */
+  .js .relief-rim {
+    display: block;
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: calc(var(--r, 0px) * 2);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.85),
+      inset 0 0.9rem 1.6rem rgb(0 0 0 / 0.8),
+      0 -1px 0 1px rgb(8 9 10 / 0.24),
+      0 2px 0 1px rgb(255 255 255 / 0.95);
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .js .relief-pin[data-dark='true'] .relief-rim {
+    opacity: 0;
+  }
+  .js .relief-fall {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .relief-fall span {
+    position: absolute;
+    text-align: center;
+    white-space: nowrap;
+    visibility: hidden;
+    will-change: transform;
+  }
+  @media (max-width: 899px) {
+    .js .relief-grid {
+      grid-template-rows: auto minmax(0, 1fr);
+      align-items: start;
+      gap: 1.25rem;
+      padding-top: 4.25rem;
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+    .js .relief-side {
+      align-items: start;
+    }
+    .js .relief-place {
+      display: grid;
+      place-items: center;
+      height: 100%;
+    }
+    .js .relief-panel {
+      height: min(100cqh, 82cqw);
+    }
+  }
+}
+
+/* Заголовок слева, список справа */
+.split {
+  display: grid;
+  gap: 2.5rem 5vw;
+}
+.pieces {
+  display: grid;
+  gap: 0 3.2vw;
+}
+.pieces li {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding-block: 1.35rem 2rem;
+  border-top: 1px solid rgb(var(--line) / var(--line-a));
+}
+.pieces p {
+  max-width: 34rem;
+  color: rgb(var(--fg2));
+}
+@media (min-width: 640px) {
+  .pieces:not([data-one]) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1000px) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .split > .pull {
+    position: sticky;
+    top: 7rem;
+    align-self: start;
+  }
+}
+
+/* Проекты этой услуги */
+.offer-works .t-2 {
+  margin-bottom: clamp(2rem, 4vw, 3.75rem);
+}
+.offer-works .pcase:nth-child(2) {
+  margin-top: 0;
+}
+.offer-works .pcase-view {
+  padding-left: 5%;
+}
+@media (min-width: 1100px) {
+  .offer-works[data-n='3'] .pgrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3.2vw;
+  }
+  .offer-works[data-n='3'] .pcase :is(h2, h3) {
+    font-size: clamp(1.5rem, 2vw, 2.2rem);
+  }
+}
+@media (min-width: 900px) {
+  .offer-works[data-n='1'] .pgrid {
+    grid-template-columns: 1fr;
+  }
+  .offer-works[data-n='1'] .pcase {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    align-items: center;
+    gap: 5vw;
+  }
+}
+
+/* Цена */
+.offer-price > div {
+  display: grid;
+  align-content: start;
+  gap: 1.35rem;
+}
+.offer-price > div > p:last-child {
+  max-width: 30rem;
+  color: rgb(var(--fg2));
+}
+.offer-sum {
+  font-size: clamp(3.2rem, 6.6vw, 7.25rem);
+  white-space: nowrap;
+}
+
+/* Куда дальше */
+.related {
+  display: grid;
+  gap: 3rem 5vw;
+}
+.related ul {
+  margin-top: 1rem;
+}
+.related li {
+  border-top: 1px solid rgb(var(--line) / var(--line-a));
+}
+.related a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding-block: 0.6rem;
+  font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
+  font-weight: 500;
+}
+.related svg {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  transition: transform 0.6s var(--ease);
+}
+@media (hover: hover) {
+  .related a:hover svg {
+    transform: translateX(0.45rem);
+  }
+}
+@media (min-width: 800px) {
+  .related {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Факты и «подойдём ли мы друг другу» */
+.sheet > div {
+  display: grid;
+  gap: 0.35rem 4vw;
+  padding-block: clamp(1.1rem, 1.7vw, 1.75rem);
+  border-top: 1px solid rgb(var(--line) / var(--line-a));
+}
+.sheet > div:first-child {
+  border-top: 0;
+}
+.sheet dt {
+  color: rgb(var(--fg2));
+}
+.sheet dd {
+  max-width: 46rem;
+  font-size: clamp(1.1875rem, 1.6vw, 1.625rem);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.fit {
+  display: grid;
+  gap: 1rem;
+  margin-top: clamp(2rem, 4vw, 3.75rem);
+}
+.fit > div {
+  padding: clamp(1.6rem, 3vw, 3rem);
+  border-radius: clamp(1.6rem, 2.6vw, 2.6rem);
+  box-shadow: inset 0 0 0 1px rgb(var(--line) / var(--line-a));
+}
+.fit > .night {
+  background: #000;
+}
+.fit ul {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.35rem;
+}
+@media (min-width: 900px) {
+  .sheet > div {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: baseline;
+  }
+  .fit {
+    grid-template-columns: 1fr 1fr;
+  }
+}

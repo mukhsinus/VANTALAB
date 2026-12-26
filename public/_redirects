@@ -3,5 +3,4 @@
 /cases /portfolio 301
 /cases/:id /portfolio/:id 301
 /contacts /contact 301
-/about /services 301
 /public/* /:splat 301

@@ -10,6 +10,7 @@ import { Telegram, WhatsApp } from './icons';
 const LINKS = [
   { to: '/portfolio', key: 'work' },
   { to: '/services', key: 'services' },
+  { to: '/about', key: 'about' },
   { to: '/contact', key: 'contact' },
 ] as const;
 
@@ -39,6 +40,14 @@ function Langs({ onPick }: { onPick?: () => void }) {
   );
 }
 
+/** On a phone the visitor's site in the estimator sticks to the top edge: the bar must not cover it. */
+const topIsTaken = () =>
+  window.innerWidth < 1000 &&
+  [...document.querySelectorAll('[data-holds-top]')].some(el => {
+    const r = el.getBoundingClientRect();
+    return r.top < 40 && r.bottom > 60;
+  });
+
 export function Header() {
   const { t, path } = useLang();
   const [open, setOpen] = useState(false);
@@ -52,12 +61,12 @@ export function Header() {
     const el = bar.current;
     const button = cta.current;
     if (!el || !button || open) return;
-    if (y < 80 || v < -3) el.dataset.hidden = 'false';
+    if (y < 80 || v < -3) el.dataset.hidden = String(topIsTaken());
     else if (v > 3) el.dataset.hidden = 'true';
     button.dataset.hidden = el.dataset.hidden;
     // The bar itself inverts whatever is under it; a solid button has to be told what it stands on.
     const arc = Math.min(160, window.innerWidth * 0.09) * 0.35;
-    const onDay = [...document.getElementsByClassName('dome')].some(d => {
+    const onDay = [...document.querySelectorAll('.dome, .relief')].some(d => {
       const r = d.getBoundingClientRect();
       return r.top + arc < 42 && r.bottom - arc > 42;
     });

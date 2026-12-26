@@ -48,6 +48,8 @@ function run() {
   const v = y - lastY;
   lastY = y;
   for (const t of tracks) {
+    // The page has just been replaced, its effects are cleaned up a moment later.
+    if (!t.el.isConnected) continue;
     const p =
       t.mode === 'pin'
         ? clamp((y - t.top) / Math.max(1, t.height - t.view))

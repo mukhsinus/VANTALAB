@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
+import { loadText } from '@/content';
 import { useLang } from '@/i18n';
 import { scrollToTarget, startScroll, useIsoLayoutEffect, useScroll } from '@/lib/motion';
 import { applyMeta, pageMeta } from '@/lib/seo';
@@ -37,8 +38,15 @@ export default function Layout() {
   useScrollPosition();
 
   useEffect(() => {
-    applyMeta(pageMeta({ lang, path, t }), lang, path);
-    trackPage(window.location.href);
+    let on = true;
+    void loadText(lang, path).then(text => {
+      if (!on) return;
+      applyMeta(pageMeta({ lang, path, t, text }), lang, path);
+      trackPage(window.location.href);
+    });
+    return () => {
+      on = false;
+    };
   }, [lang, path, t]);
 
   return (

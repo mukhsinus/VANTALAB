@@ -6,9 +6,15 @@
  * u'' = 1.5u² − u, and the crossings with the disc plane happen at known φ.
  * That is what makes a full-screen, per-pixel black hole affordable on a phone.
  *
- * The accretion disc is two rings of tiles. Each tile is one studio project.
+ * The accretion disc is two rings of tiles. Each tile is one studio project, and one place belongs to the visitor.
+ *
+ * The camera can also let go and fall. A falling observer sees the same rays under other angles, so only the
+ * first step changes: with a local speed v and k = sqrt(1-u)/sqrt(1-v²) the slope is du = -u(cosθ + v)k / sinθ.
+ * In free fall v = sqrt(u) and k = 1, which stays finite at the horizon and works inside it.
  */
 export const LAYERS = 10;
+/** The texture after the projects: the visitor's own tile. */
+export const OWN = LAYERS;
 export const RINGS = [
   { inner: 4.5, outer: 6.78 },
   { inner: 2.86, outer: 4.3 },
@@ -29,8 +35,13 @@ uniform vec2 uRes, uOff;
 uniform vec2 uEl;        // sin, cos of the camera elevation (CPU side: GPU trig is too coarse here)
 uniform vec2 uRoll;      // sin, cos
 uniform float uDist, uFov, uTime, uTiles, uGas, uExp;
+uniform vec2 uFall;      // local speed of the falling camera, k
+uniform vec2 uLook;      // sin, cos of how far the camera looks away from the hole
 uniform vec2 uSpin;      // rotation of the outer and inner ring
 uniform vec3 uHot;       // hovered tile: ring, layer, amount
+uniform vec4 uOwn;       // the visitor's tile: ring, place, how far it has opened, flash
+uniform int uOnly;       // projects that stay lit while the others are dimmed, one bit each
+uniform float uDim;
 uniform sampler2DArray uTex;
 uniform sampler2D uNoise;
 out vec4 o;
@@ -52,12 +63,20 @@ vec4 tiles(float r, float psi, float ring, float r0, float r1, float dr, float d
   float m = smoothstep(fw, -fw * .35, sd);
   if (m <= 0.) return vec4(0.);
   float layer = mod(id * 3. + ring * 4., N);
-  vec3 c = textureGrad(uTex, vec3(clamp(t.x, 0., 1.), 1. - clamp(t.y, 0., 1.), layer), vec2(g.x, 0.), vec2(0., g.y)).rgb;
-  c *= c;
+  // The visitor's tile opens from its middle over the project that was there.
+  float own = abs(uOwn.x - ring) + abs(uOwn.y - id) < .5 ? 1. : 0.;
+  float open = uOwn.z * .97 - length((t - .5) * vec2(1.6, 1.));
+  if (own * open > 0.) layer = N;
+  vec4 k = textureGrad(uTex, vec3(clamp(t.x, 0., 1.), 1. - clamp(t.y, 0., 1.), layer), vec2(g.x, 0.), vec2(0., g.y));
+  vec3 c = k.rgb * k.rgb;
   float hot = uHot.z * (1. - step(.5, abs(uHot.x - ring))) * (1. - step(.5, abs(uHot.y - layer)));
   c = mix(c * mix(1., .55, uHot.z), c * 1.35 + .02, hot);
-  c += smoothstep(-.022 - fw, -.004, sd) * (.10 + hot * .9);
-  return vec4(c, m);
+  c *= mix(1., .13, uDim * float(1 - ((uOnly >> int(layer + .5)) & 1)));
+  float rim = smoothstep(-.022 - fw, -.004, sd);
+  c += rim * (.10 + hot * .9);
+  own *= step(1e-3, uOwn.z);
+  c += own * (rim * (.35 + 2.4 * uOwn.w) + uOwn.w * .5 + step(uOwn.z, .999) * exp(-abs(open) * 34.) * 1.6);
+  return vec4(c, m * max(k.a, own * max(rim, uOwn.w)));
 }
 
 // two phase-shifted copies of the flow, cross-faded, so shear never winds up
@@ -74,27 +93,46 @@ void main(){
   uv = vec2(uRoll.y * uv.x + uRoll.x * uv.y, -uRoll.x * uv.x + uRoll.y * uv.y);
   vec3 e1 = vec3(0., uEl.x, uEl.y);
   vec3 C = uDist * e1;
-  vec3 d = normalize(-e1 * uFov + vec3(uv.x, 0., 0.) + vec3(0., uEl.y, -uEl.x) * uv.y);
+  vec3 up = vec3(0., uEl.y, -uEl.x);
+  vec3 d = normalize((up * uLook.x - e1 * uLook.y) * uFov + vec3(uv.x, 0., 0.) + (up * uLook.y + e1 * uLook.x) * uv.y);
   float ca = dot(d, e1);
   vec3 w2 = d - ca * e1;
   float sa = max(length(w2), 1e-5);
   vec3 e2 = w2 / sa;
 
-  float u = 1. / uDist, du = -u * ca / sa * sqrt(1. - u);
+  float u = 1. / uDist, du = -u * (ca + uFall.x) * uFall.y / sa;
+  float E = 1. + uFall.x * ca;   // energy at infinity of the light coming from this direction
   float a = e1.y, b = e2.y;
   float ph = atan(a, -b); if (ph < 0.) ph += PI;
 
   float phi = 0., T = 1.;
   // Signed distance of this ray from the edge of the shadow, in impact parameters. Exact, so whatever is
   // drawn from it is smooth at any zoom. The closer to the edge, the more r changes from pixel to pixel.
-  float edge = uDist * sa / sqrt(1. - u) - 2.598;
-  float pxb = uDist / (uRes.y * uFov);
-  bool hole = false;
+  float ek = max(E * uFall.y, 1e-3);
+  float edge = uDist * sa / ek - 2.598;
+  float pxb = uDist * abs(ca + uFall.x) / (uRes.y * uFov * max(E * ek, 1e-3));
+  float q = E * uFall.y * u / sa;
+  // Every b belongs to two directions, inwards and outwards, and only one of them is the edge of the shadow.
+  // Folding the other branch over keeps the measure growing all the way round.
+  bool near = u > .6667;
+  if (near) {
+    // Closer than the photon sphere the shadow covers more than half of the sky and its edge is behind the camera.
+    // There 1/b is the even measure: it runs smoothly through zero where b itself becomes infinite.
+    edge = (du > 0. ? 2. * u * sqrt(max(1. - u, 0.)) - q : q) * 6.75 - 2.598;
+    pxb = uFall.y * u * abs(ca + uFall.x) / (sa * sa) * 6.75 / (uRes.y * uFov);
+  } else if (du < 0.) edge = 2. * uDist / sqrt(1. - u) - 5.196 - edge;
+  // Deep inside the slope is a tiny difference of huge numbers, so there it is taken from 1/b², not summed up.
+  float B = q * q;
+  bool deep = u > 1.;
+  float J = 0.;            // how fast rays spread: gives the size of a pixel on the disc
+  // Below the horizon part of the sky is light that never left: black. From the photon sphere down
+  // the edge alone tells what is shadow, so those pixels cost nothing.
+  bool hole = E <= 0. || (near && edge < 0.);
   int nc = 0;              // how many times this ray has met the disc plane
   vec3 col = vec3(0.);
   float haze = 0.;
 
-  for (int i = 0; i < STEPS; i++) {
+  if (!hole) for (int i = 0; i < STEPS; i++) {
     float H = clamp(.22 * (u + .03) / max(abs(du), 1e-4), HMIN, HMAX);
     float k0 = 1.5 * u * u - u;
     float um = u + du * H + .5 * k0 * H * H;
@@ -116,7 +154,10 @@ void main(){
         // The second image is squeezed several times over; seen from above it is a hairline, so tiles fade out of it.
         float dr = px / max(abs(L.y), .1), dps = px / r;
         float thin = 1.;
-        if (nc == 1) {
+        if (deep) {
+          dr = max(dr, r * r * abs(du) * J * pxb * .148 * q);
+          thin = smoothstep(1.6, .5, dr) * smoothstep(.034, .07, uDist);
+        } else if (nc == 1) {
           dr = max(dr, pxb * abs(du) * r * r / max(abs(edge), 1e-3) * 1.4);
           // An image thinner than a pixel would break into dots: hand it over to the photon ring below.
           thin = smoothstep(2., .6, dr);
@@ -151,13 +192,22 @@ void main(){
     }
 #endif
     phi += H; u = um; du = dum;
+    if (deep) {
+      if (u > 1.) du = -sqrt(max(B + u * u * (u - 1.), 1e-4));
+      J += H / max(du * du, 1e-4);
+    }
     if (u <= 0. || T < .02) break;
-    if (u >= 1.) { hole = true; break; }
+    if (u >= 1. && du > 0.) { hole = true; break; }
   }
 
   // Photon ring: light that circled the hole more than once.
   float w = max(pxb * 1.15, .004);
   float ring = 1.1 * exp(-.5 * edge * edge / (w * w)) + .55 * exp(-abs(edge) * (edge < 0. ? 34. : 9.));
+  // Near the centre the whole sky is thinner than a pixel. Its light does not disappear, it gathers in this line.
+  float all = deep ? smoothstep(.3, .04, uDist) : 0.;
+  float glow = edge < 0. ? exp(edge / (pxb * 1.4)) : 0.77 * exp(-edge / (pxb * uRes.y * .016)) + .23 * exp(-edge / (pxb * uRes.y * .075));
+  ring += all * (1.4 * exp(-.5 * edge * edge / (w * w)) + .44 * glow);
+  if (near) ring *= step(.1, sa);
   col += T * vec3(1., .92, .87) * ring * .6 * uGas;
   if (!hole) {
     col += haze * vec3(1., .87, .82) * .045 * uGas;
@@ -173,6 +223,11 @@ void main(){
     }
   }
 
+  // Light from ahead is squeezed and brightened by the fall, light from behind is stretched and fades.
+  if (uFall.x > 0.) {
+    float g = 1. / max(E, .4);
+    col *= pow(g, 1.6) * mix(vec3(1.), g > 1. ? vec3(.86, .96, 1.16) : vec3(1.16, .9, .8), clamp(abs(log2(g)) * .55, 0., 1.));
+  }
   col *= uExp;
   col = col * (2.51 * col + .03) / (col * (2.43 * col + .59) + .14); // filmic
   col = pow(clamp(col, 0., 1.), vec3(1. / 2.2));

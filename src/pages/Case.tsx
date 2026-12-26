@@ -8,6 +8,7 @@ import { presetFrom } from '@/lib/brief';
 import { A } from '@/lib/nav';
 import { span, useProgress } from '@/lib/motion';
 import { track } from '@/lib/track';
+import { Check } from '@/components/site/Check';
 import { ArrowOut, ArrowRight } from '@/components/site/icons';
 import { Screens } from '@/components/site/Screens';
 import { Pull, Rise } from '@/components/site/text';
@@ -142,6 +143,12 @@ function View({ item }: { item: Case }) {
             <p className="case-big">{item.built[lang]}</p>
           </section>
           <Detail item={item} />
+          {item.check && (
+            <section>
+              <h2 className="t-3">{t.proof.self}</h2>
+              <Check item={item} from="case" />
+            </section>
+          )}
           <section>
             <h2 className="t-3">{c.inside}</h2>
             <ul className="case-inside">

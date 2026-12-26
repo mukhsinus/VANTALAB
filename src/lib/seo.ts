@@ -1,8 +1,8 @@
 import { LANGS, localize, type Dict, type Lang } from '@/i18n';
-import { fill, money } from '@/i18n/format';
+import { plain, TEXT_PATHS } from '@/content';
+import type { Text } from '@/content/types';
 import { caseById, CASES } from '@/data/cases';
-import { SERVICES } from '@/data/pricing';
-import { SITE, telegramLink } from '@/data/site';
+import { SITE } from '@/data/site';
 
 export interface Meta {
   title: string;
@@ -11,142 +11,53 @@ export interface Meta {
   /** Картинка для превью ссылки: в Telegram её видят раньше, чем сам сайт. */
   image: string;
   noindex?: boolean;
-  jsonLd: object[];
 }
 
-interface Ctx {
+export interface Ctx {
   lang: Lang;
   path: string;
   t: Dict;
+  /** Текст страницы из src/content, если он у неё есть. */
+  text?: Text | null;
 }
 
-/** Все адреса сайта без языкового префикса. По этому списку собираются страницы и sitemap. */
-export const PATHS = ['/', '/services', '/portfolio', ...CASES.map(c => `/portfolio/${c.id}`), '/contact'];
+/** Все адреса сайта без языкового префикса. По этому списку собираются страницы, sitemap и llms.txt. */
+export const PATHS = ['/', '/services', '/portfolio', ...CASES.map(c => `/portfolio/${c.id}`), '/contact', ...TEXT_PATHS];
 
 export const absolute = (lang: Lang, path: string) => {
   const p = localize(lang, path);
   return `${SITE.origin}${p === '/' ? '/' : p}`;
 };
 
-const cover = (lang: Lang) => `/og/${lang}.jpg`;
+export const cover = (lang: Lang) => `/og/${lang}.jpg`;
 
-function organization(t: Dict, lang: Lang) {
-  return {
-    '@type': 'ProfessionalService',
-    '@id': `${SITE.origin}/#organization`,
-    name: 'VANTA LAB',
-    alternateName: ['ВАНТА ЛАБ', 'VANTA LAB LLC'],
-    url: SITE.origin,
-    logo: { '@type': 'ImageObject', url: `${SITE.origin}/icon-512.png`, width: 512, height: 512 },
-    image: `${SITE.origin}${cover(lang)}`,
-    description: t.seo.home.description,
-    telephone: SITE.phone,
-    email: SITE.email,
-    address: { '@type': 'PostalAddress', addressLocality: 'Tashkent', addressCountry: 'UZ' },
-    geo: { '@type': 'GeoCoordinates', latitude: 41.2995, longitude: 69.2401 },
-    areaServed: 'UZ',
-    contactPoint: {
-      '@type': 'ContactPoint',
-      contactType: 'sales',
-      url: telegramLink(),
-      telephone: SITE.phone,
-      availableLanguage: ['Russian', 'Uzbek', 'English'],
-    },
-    sameAs: [telegramLink()],
-    priceRange: `${money(Math.min(...SERVICES.map(s => s.usd)))}+`,
-  };
-}
+/** Поиск показывает около 160 знаков, поэтому длинное описание заканчиваем сами: на целом предложении. */
+const short = (text: string) =>
+  text
+    .replace(/([.!?]) /g, '$1\n')
+    .split('\n')
+    .reduce((all, next) => (all.length + next.length < 165 ? `${all} ${next}` : all));
 
-function offers(t: Dict) {
-  return {
-    '@type': 'OfferCatalog',
-    name: t.services.title,
-    itemListElement: SERVICES.map(s => ({
-      '@type': 'Offer',
-      priceSpecification: { '@type': 'PriceSpecification', minPrice: s.usd, priceCurrency: 'USD' },
-      itemOffered: { '@type': 'Service', name: t.services.items[s.id].name, description: t.services.items[s.id].text },
-    })),
-  };
-}
-
-export function faqAnswers(t: Dict) {
-  const prices = Object.fromEntries(SERVICES.map(s => [s.id, money(s.usd)]));
-  return t.faq.items.map(i => ({ q: i.q, a: fill(i.a, prices) }));
-}
-
-const faq = (t: Dict) => ({
-  '@type': 'FAQPage',
-  mainEntity: faqAnswers(t).map(i => ({
-    '@type': 'Question',
-    name: i.q,
-    acceptedAnswer: { '@type': 'Answer', text: i.a },
-  })),
-});
-
-const crumbs = (lang: Lang, items: [string, string][]) => ({
-  '@type': 'BreadcrumbList',
-  itemListElement: items.map(([name, path], i) => ({
-    '@type': 'ListItem',
-    position: i + 1,
-    name,
-    item: absolute(lang, path),
-  })),
-});
-
-export function pageMeta({ lang, path, t }: Ctx): Meta {
-  const home: [string, string] = [t.nav.home, '/'];
+export function pageMeta({ lang, path, t, text }: Ctx): Meta {
   const image = cover(lang);
-  if (path === '/')
+  const own = { '/': t.seo.home, '/services': t.seo.services, '/portfolio': t.seo.portfolio, '/contact': t.seo.contact }[path];
+  if (own) return { title: plain(t, own.title), description: short(plain(t, own.description)), type: 'website', image };
+  if (text)
     return {
-      ...t.seo.home,
-      type: 'website',
+      title: plain(t, text.seo.title),
+      description: short(plain(t, text.seo.description)),
+      type: text.type === 'guide' ? 'article' : 'website',
       image,
-      jsonLd: [
-        { ...organization(t, lang), hasOfferCatalog: offers(t) },
-        {
-          '@type': 'WebSite',
-          '@id': `${SITE.origin}/#website`,
-          url: SITE.origin,
-          name: 'VANTA LAB',
-          publisher: { '@id': `${SITE.origin}/#organization` },
-          inLanguage: LANGS,
-        },
-        faq(t),
-      ],
     };
-  if (path === '/services')
-    return {
-      ...t.seo.services,
-      type: 'website',
-      image,
-      jsonLd: [{ ...organization(t, lang), hasOfferCatalog: offers(t) }, crumbs(lang, [home, [t.nav.services, path]])],
-    };
-  if (path === '/portfolio')
-    return { ...t.seo.portfolio, type: 'website', image, jsonLd: [crumbs(lang, [home, [t.nav.work, path]])] };
-  if (path === '/contact')
-    return { ...t.seo.contact, type: 'website', image, jsonLd: [organization(t, lang), crumbs(lang, [home, [t.nav.contact, path]])] };
-
   const item = path.startsWith('/portfolio/') ? caseById(path.slice('/portfolio/'.length)) : undefined;
   if (item)
     return {
       title: `${item.name} — ${t.kinds[item.kind].toLowerCase()}, ${t.seo.caseSuffix}`,
-      description: `${item.line[lang]} ${item.built[lang]}`,
+      description: short(`${item.line[lang]} ${item.built[lang]}`),
       type: 'article',
       image: `/og/${item.id}.jpg`,
-      jsonLd: [
-        {
-          '@type': 'CreativeWork',
-          name: item.name,
-          description: item.built[lang],
-          url: absolute(lang, path),
-          sameAs: item.url,
-          inLanguage: lang,
-          creator: { '@id': `${SITE.origin}/#organization` },
-        },
-        crumbs(lang, [home, [t.nav.work, '/portfolio'], [item.name, path]]),
-      ],
     };
-  return { title: t.seo.notFound, description: t.notFound.text, type: 'website', image, noindex: true, jsonLd: [] };
+  return { title: t.seo.notFound, description: t.notFound.text, type: 'website', image, noindex: true };
 }
 
 type Tag = ['title', string] | ['meta', 'name' | 'property', string, string] | ['link', string, string | null, string];

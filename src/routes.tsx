@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react';
+import { loadTextOf } from '@/content';
 import { splitPath } from '@/i18n';
 
 type Loader = () => Promise<{ default: ComponentType }>;
@@ -24,21 +25,27 @@ export const Services = page(() => import('./pages/Services'));
 export const Portfolio = page(() => import('./pages/Portfolio'));
 export const CasePage = page(() => import('./pages/Case'));
 export const Contact = page(() => import('./pages/Contact'));
+export const About = page(() => import('./pages/About'));
+export const OfferPage = page(() => import('./pages/Offer'));
+export const Guides = page(() => import('./pages/Guides'));
+export const GuidePage = page(() => import('./pages/Guide'));
 export const NotFound = page(() => import('./pages/NotFound'));
 
+const PAGES = {
+  '/': Home,
+  '/services': Services,
+  '/portfolio': Portfolio,
+  '/contact': Contact,
+  '/about': About,
+  '/guides': Guides,
+};
+const CHILDREN = { services: OfferPage, portfolio: CasePage, guides: GuidePage };
+
+/** Everything a page needs to appear at once: its code and, if it has one, its own text in this language. */
 export async function preloadRoute(pathname: string): Promise<void> {
-  const { path } = splitPath(pathname.split(/[?#]/)[0]);
-  const target =
-    path === '/'
-      ? Home
-      : path === '/services'
-        ? Services
-        : path === '/portfolio'
-          ? Portfolio
-          : path.startsWith('/portfolio/')
-            ? CasePage
-            : path === '/contact'
-              ? Contact
-              : NotFound;
-  await target.preload();
+  const clean = pathname.split(/[?#]/)[0];
+  const { path } = splitPath(clean);
+  const parent = path.match(/^\/(\w+)\/[^/]+$/)?.[1];
+  const target = PAGES[path as keyof typeof PAGES] ?? CHILDREN[parent as keyof typeof CHILDREN] ?? NotFound;
+  await Promise.all([target.preload(), loadTextOf(clean)]);
 }

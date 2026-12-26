@@ -1,16 +1,25 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Открыто всем: и поисковикам, и ИИ-помощникам, которые отвечают людям со ссылками на сайты.
 User-agent: *
+Allow: /
+
+# Помощники и их поиск названы отдельно, чтобы ни у кого не было сомнений.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: MistralAI-User
+User-agent: DuckAssistBot
+User-agent: YandexAdditional
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://vantalab.uz/sitemap.xml

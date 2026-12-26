@@ -1,0 +1,212 @@
+/* ───────── Проверьте сами: одно действие на живом сайте ───────── */
+.check {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+.check > p {
+  max-width: 34rem;
+}
+.check-act {
+  font-family: var(--display);
+  font-weight: 600;
+  font-stretch: 122%;
+  font-size: clamp(1.1875rem, 1.45vw, 1.5rem);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.check > .check-line {
+  max-width: 100%;
+  padding: 0.85rem 1.15rem 0.95rem;
+  border-radius: 1.1rem;
+  background: rgb(var(--line) / 0.09);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--line) / 0.2);
+  font-family: var(--display);
+  font-weight: 560;
+  font-stretch: 112%;
+  font-size: clamp(1.125rem, 1.4vw, 1.5rem);
+  letter-spacing: -0.02em;
+  line-height: 1.32;
+}
+.check-line span {
+  visibility: hidden;
+}
+/* Курсор не занимает места, поэтому строка не вздрагивает, пока печатается. */
+.check-line b {
+  display: inline-block;
+  width: 0;
+  height: 1.05em;
+  vertical-align: -0.16em;
+}
+.check-line b::after {
+  content: '';
+  display: block;
+  width: 2px;
+  height: 100%;
+  margin-left: 0.1em;
+  background: currentColor;
+  animation: caret 1.1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.check .btn {
+  margin-top: 0.5rem;
+}
+.case-body .check .btn {
+  background: rgb(var(--fg));
+}
+
+.proof {
+  padding-bottom: calc(var(--sec) * 0.9);
+}
+.proof-list {
+  position: relative;
+}
+.proof-list li {
+  border-top: 1px solid rgb(var(--line) / var(--line-a));
+}
+.proof-list li:last-child {
+  border-bottom: 1px solid rgb(var(--line) / var(--line-a));
+}
+.proof-list h3 {
+  font: inherit;
+}
+.proof-list button {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  padding-block: 1.35rem;
+  text-align: left;
+  color: rgb(var(--fg2));
+  transition: color 0.4s;
+}
+.proof-list button span {
+  font-family: var(--display);
+  font-weight: 560;
+  font-stretch: 100%;
+  font-size: clamp(1.5rem, 2.25vw, 2.5rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  transition: font-stretch 0.8s var(--ease);
+}
+.proof-list button small {
+  font-size: 1rem;
+}
+.proof-list [data-open='true'] button {
+  color: rgb(var(--fg));
+}
+@media (hover: hover) {
+  .proof-list button:hover {
+    color: rgb(var(--fg));
+  }
+}
+.proof-list [data-open='true'] button span {
+  font-stretch: 146%;
+}
+.proof-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.7s var(--ease),
+    visibility 0s 0.7s;
+}
+.proof-list [data-open='true'] .proof-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.7s var(--ease),
+    visibility 0s;
+}
+.proof-body > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.proof-body .check {
+  padding: 0.25rem 6px 1.9rem;
+  margin-inline: -6px;
+}
+.proof-body .check > p:not([class]) {
+  color: rgb(var(--fg2));
+}
+.proof-shot {
+  background: #101114;
+  border-radius: clamp(0.8rem, 1.2vw, 1.2rem);
+  overflow: hidden;
+}
+.proof-shot img {
+  display: block;
+  height: auto;
+}
+html:not(.js) .proof-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+/* Телефон: экран компьютера не ужимаем до нечитаемого, а медленно проводим перед глазами. */
+@media (max-width: 999px) {
+  .proof-shot {
+    margin-bottom: 1.4rem;
+    aspect-ratio: 16 / 12.4;
+  }
+  .proof-shot img {
+    width: auto;
+    height: 100%;
+    max-width: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .proof-list [data-open='true'] .proof-shot {
+      container-type: inline-size;
+    }
+    .proof-list [data-open='true'] .proof-shot img {
+      animation: look-over 7s 0.9s ease-in-out infinite alternate both;
+    }
+  }
+}
+@keyframes look-over {
+  0%,
+  8% {
+    transform: none;
+  }
+  92%,
+  100% {
+    transform: translate3d(calc(100cqw - 100%), 0, 0);
+  }
+}
+
+@media (min-width: 1000px) {
+  .proof-list {
+    --shot: min(57vw, 66rem);
+    min-height: calc(var(--shot) * 0.625);
+    padding-right: calc(var(--shot) + 4vw);
+  }
+  .proof-shot {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: var(--shot);
+    aspect-ratio: 16 / 10;
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 3rem 9rem -2rem color-mix(in srgb, var(--tint) 55%, #000);
+    opacity: 0;
+    transform: translate(9%, 26%) scale(0.42) rotate(15deg);
+    transition:
+      transform 0.55s cubic-bezier(0.55, 0, 0.9, 0.3),
+      opacity 0.3s 0.2s;
+  }
+  .proof-list [data-open='true'] .proof-shot {
+    z-index: 1;
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 1.05s 0.2s var(--ease),
+      opacity 0.45s 0.2s;
+  }
+  .proof-shot img {
+    width: 100%;
+  }
+}

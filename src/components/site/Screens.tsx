@@ -31,7 +31,7 @@ export function Screens({
   const tel = phone ? phoneShot(item.id) : null;
   const first = { loading: 'eager', fetchpriority: 'high' } as const;
   return (
-    <span className="screens" data-phone={!!tel}>
+    <span className="screens" data-id={item.id} data-phone={!!tel}>
       <span className="screen-desk">
         <picture>
           {top && <source media="(max-width: 999px)" srcSet={top.src} width={top.width} height={top.height} />}

@@ -38,8 +38,18 @@ export interface Case {
   /** Главная функция крупным планом. Снимок делает `npm run capture`, что показать — решает PLAN в скрипте. */
   detail?: { title: L; text: L };
   inside: L<string[]>;
-  /** Только цифры, за которыми стоит факт. */
+  /** Только то, что можно пересчитать на самом сайте. Проценты роста и конверсии сюда не пишем: их никто не проверит. */
   figures?: { value: string | L; label: L }[];
+  /** Одно действие на живом сайте, которое показывает работу лучше слов. Каждое проверено вживую на трёх языках. */
+  check?: {
+    /** Сразу нужная страница. */
+    url: string | L;
+    act: L;
+    /** Строка, которую посетитель копирует и вставляет на том сайте. */
+    paste?: L;
+    /** Что он там увидит. Без чисел, которые завтра изменятся. */
+    see: L;
+  };
   /** Что отметить в расчёте, если человек нажал «Хочу похожий проект». */
   preset: { kind: ServiceId; features: FeatureId[] };
 }
@@ -83,13 +93,28 @@ export const CASES: Case[] = [
       en: ['Orders in plain text', 'Orders from an Excel list', '180+ products in 14 sections', 'Stock availability', 'Customer account', 'RU, UZ, EN'],
     },
     figures: [
-      { value: '+65%', label: { ru: 'к продажам', uz: 'savdo o‘sishi', en: 'in sales' } },
-      {
-        value: { ru: '4,2%', uz: '4,2%', en: '4.2%' },
-        label: { ru: 'конверсия в заказ', uz: 'buyurtma konversiyasi', en: 'order conversion' },
-      },
-      { value: '320%', label: { ru: 'ROI за 3 месяца', uz: '3 oyda ROI', en: 'ROI in 3 months' } },
+      { value: '180+', label: { ru: 'товаров', uz: 'mahsulot', en: 'products' } },
+      { value: '14', label: { ru: 'разделов', uz: 'bo‘lim', en: 'sections' } },
+      { value: '3', label: { ru: 'шага до заказа', uz: 'qadamda buyurtma', en: 'steps to order' } },
     ],
+    check: {
+      url: { ru: 'https://medicare.uz/ru', uz: 'https://medicare.uz/uz', en: 'https://medicare.uz/en' },
+      act: {
+        ru: 'Вставьте эту строку в поле заказа',
+        uz: 'Shu qatorni buyurtma maydoniga qo‘ying',
+        en: 'Paste this line into the order field',
+      },
+      paste: {
+        ru: 'катетер 20G 50 шт, перчатки M 10 упаковок',
+        uz: 'kateter 20G 50 dona, qo‘lqop M 10 quti',
+        en: 'catheter 20G 50 pcs, gloves M 10 packs',
+      },
+      see: {
+        ru: 'Сайт сам найдёт товары, поставит количество и посчитает сумму. По-узбекски и по-английски он понимает так же.',
+        uz: 'Sayt mahsulotlarni o‘zi topadi, miqdorni qo‘yadi va summani hisoblaydi. Ruscha va inglizcha qatorni ham xuddi shunday tushunadi.',
+        en: 'The site finds the items, sets the quantities and adds up the total. It reads Russian and Uzbek just as well.',
+      },
+    },
     preset: { kind: 'shop', features: ['catalog', 'account', 'crm', 'langs'] },
   },
   {
@@ -134,6 +159,19 @@ export const CASES: Case[] = [
       { value: '290+', label: { ru: 'моделей в каталоге', uz: 'katalogdagi model', en: 'models in the catalog' } },
       { value: '3', label: { ru: 'языка', uz: 'til', en: 'languages' } },
     ],
+    check: {
+      url: 'https://lux-furniture-demo.netlify.app/product/stol-pismennyy-ueclid-1',
+      act: {
+        ru: 'Поменяйте размер и цвет письменного стола',
+        uz: 'Yozuv stolining o‘lchami va rangini o‘zgartiring',
+        en: 'Change the size and colour of the desk',
+      },
+      see: {
+        ru: 'Вариант собирается прямо на странице: размер, материал, декор. Редкий цвет можно попросить под заказ.',
+        uz: 'Variant sahifaning o‘zida yig‘iladi: o‘lcham, material, dekor. Kamyob rangni buyurtma qilib so‘rash mumkin.',
+        en: 'Your version comes together on the page: size, material, finish. A rare colour can be requested to order.',
+      },
+    },
     preset: { kind: 'shop', features: ['catalog', 'pay', 'tg', 'langs'] },
   },
   {
@@ -174,9 +212,22 @@ export const CASES: Case[] = [
       en: ['Free slots on the home page', 'Choice of service, salon and time', 'Service prices and durations', 'Choice of master level', 'Two salons on the map', 'RU, UZ, EN'],
     },
     figures: [
-      { value: '3', label: { ru: 'клика до записи', uz: 'bosishda yozilish', en: 'clicks to book' } },
+      { value: '2', label: { ru: 'салона в одной записи', uz: 'salon bitta yozilishda', en: 'salons in one booking' } },
       { value: '3', label: { ru: 'языка', uz: 'til', en: 'languages' } },
     ],
+    check: {
+      url: 'https://karolinabeauty.uz',
+      act: {
+        ru: 'Нажмите любое свободное время на главной',
+        uz: 'Bosh sahifadagi istalgan bo‘sh vaqtni bosing',
+        en: 'Press any free time on the home page',
+      },
+      see: {
+        ru: 'Услуга, салон, дата и время подставятся сами, останутся имя и телефон. Салон настоящий, поэтому на этом шаге остановитесь.',
+        uz: 'Xizmat, salon, sana va vaqt o‘zi qo‘yiladi, faqat ism va telefon qoladi. Salon haqiqiy, shuning uchun shu qadamda to‘xtang.',
+        en: 'The service, salon, date and time fill themselves in, leaving a name and a phone number. The salon is real, so please stop there.',
+      },
+    },
     preset: { kind: 'corporate', features: ['booking', 'langs', 'admin'] },
   },
   {
@@ -215,6 +266,19 @@ export const CASES: Case[] = [
       ru: ['Бронирование по датам', 'Цены и предоплата', 'Маршрут с фотографиями', 'Карта проезда', 'Рассказ о своём хозяйстве', 'RU, UZ, EN'],
       uz: ['Sanalar bo‘yicha bron', 'Narxlar va oldindan to‘lov', 'Suratli yo‘nalish', 'Yo‘l xaritasi', 'O‘z xo‘jaligi haqida hikoya', 'RU, UZ, EN'],
       en: ['Booking by date', 'Prices and deposit', 'Route with photos', 'Driving map', 'The story of the farm', 'RU, UZ, EN'],
+    },
+    check: {
+      url: 'https://eco-life-etiqod.com/booking',
+      act: {
+        ru: 'Поставьте даты заезда и выезда',
+        uz: 'Kelish va ketish sanalarini qo‘ying',
+        en: 'Set the dates of arrival and departure',
+      },
+      see: {
+        ru: 'Сразу видно, сколько мест свободно в эти дни, сколько стоит ночь и какая нужна предоплата.',
+        uz: 'Shu kunlarda nechta joy bo‘shligi, bir kecha narxi va oldindan to‘lov miqdori darhol ko‘rinadi.',
+        en: 'You see at once how many places are free on those days, the price per night and the deposit.',
+      },
     },
     preset: { kind: 'corporate', features: ['booking', 'langs'] },
   },
@@ -274,14 +338,31 @@ export const CASES: Case[] = [
       en: 'Get online fast with a site that shows the products and brings in calls.',
     },
     built: {
-      ru: 'Лендинг на трёх языках: девять видов продукции, сильные стороны компании и кнопка звонка на каждом экране.',
-      uz: 'Uch tildagi landing: to‘qqiz turdagi mahsulot, kompaniyaning kuchli tomonlari va har bir ekranda qo‘ng‘iroq tugmasi.',
-      en: 'A landing page in three languages: nine kinds of products, the company’s strengths and a call button on every screen.',
+      ru: 'Лендинг на трёх языках: девять видов продукции, сильные стороны компании и телефоны, по которым звонят одним нажатием.',
+      uz: 'Uch tildagi landing: to‘qqiz turdagi mahsulot, kompaniyaning kuchli tomonlari va bir bosishda qo‘ng‘iroq qilinadigan telefonlar.',
+      en: 'A landing page in three languages: nine kinds of products, the company’s strengths and phone numbers that dial in one tap.',
     },
     inside: {
       ru: ['9 видов продукции', 'Звонок в одно касание', 'Мобильная версия', 'RU, UZ, EN'],
       uz: ['9 turdagi mahsulot', 'Bir bosishda qo‘ng‘iroq', 'Mobil versiya', 'RU, UZ, EN'],
       en: ['9 kinds of products', 'One-tap call', 'Mobile version', 'RU, UZ, EN'],
+    },
+    figures: [
+      { value: '9', label: { ru: 'видов продукции', uz: 'turdagi mahsulot', en: 'kinds of products' } },
+      { value: '3', label: { ru: 'языка', uz: 'til', en: 'languages' } },
+    ],
+    check: {
+      url: 'https://modulbino.uz',
+      act: {
+        ru: 'Откройте с телефона и нажмите UZ',
+        uz: 'Telefondan oching va RU ni bosing',
+        en: 'Open it on a phone and press RU or UZ',
+      },
+      see: {
+        ru: 'Вся страница, от заголовка до девяти видов продукции, сразу заговорит по-узбекски.',
+        uz: 'Sarlavhadan to‘qqiz turdagi mahsulotgacha butun sahifa darhol rus tiliga o‘tadi.',
+        en: 'The whole page, from the heading to the nine kinds of products, switches language at once.',
+      },
     },
     preset: { kind: 'landing', features: ['tg', 'langs'] },
   },
@@ -321,6 +402,20 @@ export const CASES: Case[] = [
       ru: ['Карточки машин в ремонте', 'Статус каждого заказа', 'Расписание мастеров', 'Поиск сервиса по городу', 'Онлайн-запись', 'Рейтинги и цены'],
       uz: ['Ta’mirdagi mashinalar kartalari', 'Har bir buyurtma holati', 'Ustalar jadvali', 'Shahar bo‘yicha servis qidiruvi', 'Onlayn yozilish', 'Reyting va narxlar'],
       en: ['Cards for cars under repair', 'A status for every job', 'Mechanic schedule', 'Shop search by city', 'Online booking', 'Ratings and prices'],
+    },
+    check: {
+      url: 'https://pitstop-one.netlify.app',
+      act: {
+        ru: 'Впишите город в строку поиска',
+        uz: 'Qidiruv qatoriga shaharni yozing',
+        en: 'Type a city into the search field',
+      },
+      paste: { ru: 'Tashkent', uz: 'Tashkent', en: 'Tashkent' },
+      see: {
+        ru: 'Останутся автосервисы Ташкента: рейтинг, услуги, уровень цен и запись. Рядом в меню рабочий стол самой мастерской.',
+        uz: 'Faqat Toshkent avtoservislari qoladi: reyting, xizmatlar, narx darajasi va yozilish. Menyuda ustaxonaning ish stoli ham bor.',
+        en: 'Only the shops in Tashkent stay: rating, services, price level and booking. The shop’s own dashboard is next to it in the menu.',
+      },
     },
     preset: { kind: 'webapp', features: ['crm', 'booking', 'account', 'admin'] },
   },
@@ -392,6 +487,20 @@ export const CASES: Case[] = [
       uz: ['Qidiruvli katalog', 'Kartada minimal partiya', 'Brendlar bo‘limi', 'RU, UZ, EN'],
       en: ['Searchable catalog', 'Minimum batch on every card', 'Brand section', 'RU, UZ, EN'],
     },
+    check: {
+      url: 'https://perfume-demo.netlify.app/catalog',
+      act: {
+        ru: 'Впишите название в поиск каталога',
+        uz: 'Katalog qidiruviga nomni yozing',
+        en: 'Type a name into the catalog search',
+      },
+      paste: { ru: 'dior', uz: 'dior', en: 'dior' },
+      see: {
+        ru: 'Останутся только эти ароматы, и на каждой карточке видна минимальная партия.',
+        uz: 'Faqat shu atirlar qoladi, har bir kartada minimal partiya ko‘rinadi.',
+        en: 'Only those fragrances stay, with the minimum batch on every card.',
+      },
+    },
     preset: { kind: 'corporate', features: ['catalog', 'langs', 'motion'] },
   },
   {
@@ -423,6 +532,19 @@ export const CASES: Case[] = [
       uz: ['Ko‘rsatkichli mahsulotlar', 'Xizmatlar', 'Afzalliklar', 'Yorug‘ va qorong‘i mavzu'],
       en: ['Products with specs', 'Services', 'Benefits', 'Light and dark themes'],
     },
+    check: {
+      url: 'https://luxlight-demo.netlify.app',
+      act: {
+        ru: 'Нажмите на солнце в шапке сайта',
+        uz: 'Sayt tepasidagi quyoshni bosing',
+        en: 'Press the sun in the header',
+      },
+      see: {
+        ru: 'Сайт целиком станет тёмным, как шоурум с выключенным светом, и каждая страница останется читаемой.',
+        uz: 'Butun sayt chirog‘i o‘chirilgan shourumdek qorong‘ilashadi, har bir sahifa esa o‘qishga qulay qoladi.',
+        en: 'The whole site goes dark, like a showroom with the lights off, and every page stays readable.',
+      },
+    },
     preset: { kind: 'landing', features: ['catalog', 'tg', 'motion'] },
   },
 ];
@@ -431,6 +553,9 @@ export const caseById = (id: string | undefined): Case | undefined => CASES.find
 
 /** Проекты, которые проходят через главную. */
 export const FEATURED: CaseId[] = ['medicare', 'manaku', 'karolina', 'ecolife', 'bekhzod', 'modulbino'];
+
+/** Проекты, где работу сайта видно с первого же действия. Идут блоком на главной. */
+export const PROVEN: CaseId[] = ['medicare', 'karolina', 'ecolife', 'pitstop'];
 
 /** Порядок плиток в текстуре диска (src/assets/horizon/atlas.webp). Не менять без пересборки атласа. */
 export const DISC_ORDER: CaseId[] = [
