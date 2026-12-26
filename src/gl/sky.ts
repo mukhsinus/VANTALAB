@@ -128,6 +128,7 @@ export class Sky extends Flat {
   }
 
   draw({ pole, turn, trace, dawn, lamp, fall }: SkyState) {
+    if (!this.alive) return;
     const { gl, at } = this;
     gl.uniform2f(at.uRes, this.canvas.width, this.canvas.height);
     gl.uniform1f(at.uDpr, this.dpr);

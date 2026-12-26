@@ -27,6 +27,9 @@ const AFLOAT =
 /** Pixels in a second, the same as in the shader. */
 const WAVE_SPEED = 820;
 
+/** How wide the dent is for a hole of this radius. Small ones are heavy too, but nothing weighs nothing. */
+const weigh = (r: number) => clamp(15 + r * 0.62, 18, 34) * Math.min(1, r / 3);
+
 /**
  * The light half of the page is an elastic sheet, and a small black hole travels over it with the reader:
  * from the full stop of a heading to the arrow of a row, along the steps, to the open question.
@@ -270,8 +273,10 @@ export class Drop {
     }
     if (next !== this.at) {
       if (!this.at && !this.trail.length) {
-        // The first look: it grows where it belongs, or waits in the dark above.
+        // The first look: it is simply there, or waits in the dark above. One picture, no work for a page being loaded.
         this.offX = this.offY = 0;
+        this.r = next.r;
+        this.mass = weigh(next.r);
       } else {
         this.offX = this.x - next.x;
         this.offY = this.y - next.y;
@@ -293,8 +298,7 @@ export class Drop {
     }
     this.x = next.x + this.offX;
     this.y = next.y + this.offY;
-    // Small ones are heavy too, but nothing weighs nothing.
-    const heavy = clamp(15 + this.r * 0.62, 18, 34) * Math.min(1, this.r / 3);
+    const heavy = weigh(this.r);
     this.mass += (heavy - this.mass) * (1 - Math.exp(-dt * 6));
 
     const gap = Math.hypot(this.offX, this.offY);

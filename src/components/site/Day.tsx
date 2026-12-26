@@ -7,6 +7,13 @@ interface Props {
   plain?: boolean;
 }
 
+/** The first screen has everything it needs (see StageCanvas), or the visitor is already on the way down. */
+const calm = () =>
+  new Promise<void>(done => {
+    const look = () => (document.documentElement.classList.contains('calm') ? done() : void setTimeout(look, 150));
+    look();
+  });
+
 /** The light half of a page: an elastic sheet with a small black hole that travels along with the reader. */
 export function Day({ children, plain = false }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -21,7 +28,7 @@ export function Day({ children, plain = false }: Props) {
       ([e]) => {
         if (!e.isIntersecting) return;
         near.disconnect();
-        void import('@/lib/drop').then(({ Drop }) => {
+        void Promise.all([import('@/lib/drop'), calm()]).then(([{ Drop }]) => {
           if (dead) return;
           const box = document.createElement('div');
           box.className = 'fabric';
@@ -42,7 +49,6 @@ export function Day({ children, plain = false }: Props) {
             return;
           }
           el.append(box);
-          el.dataset.drop = '';
           undo = stop;
         });
       },

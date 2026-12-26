@@ -140,14 +140,11 @@ export class Sheet extends Flat {
     super(canvas, FRAG, ['uRes', 'uDpr', 'uTop', 'uPast', 'uMass', 'uPoint', 'uWave', 'uWaves', 'uEdge'], true);
   }
 
-  protected start() {
-    super.start();
-    this.gl.enable(this.gl.SCISSOR_TEST);
-  }
-
   draw(s: SheetState) {
+    if (!this.alive) return;
     const { gl, at, dpr } = this;
     const { width: W, height: H } = this.canvas;
+    gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, W, H);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
