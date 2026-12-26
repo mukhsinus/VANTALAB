@@ -5,6 +5,7 @@ import { A } from '@/lib/nav';
 import { inert, lockScroll, useScroll } from '@/lib/motion';
 import { track } from '@/lib/track';
 import { Mark } from './Logo';
+import { QuickLead } from './QuickLead';
 import { Telegram, WhatsApp } from './icons';
 
 const LINKS = [
@@ -49,10 +50,12 @@ const topIsTaken = () =>
   });
 
 export function Header() {
-  const { t, path } = useLang();
+  const { t, lang, path } = useLang();
   const [open, setOpen] = useState(false);
+  /** Somebody is typing a number in the button: nothing moves away. */
+  const busy = useRef(false);
   const bar = useRef<HTMLDivElement>(null);
-  const cta = useRef<HTMLAnchorElement>(null);
+  const cta = useRef<HTMLDivElement>(null);
   const burger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -61,7 +64,8 @@ export function Header() {
     const el = bar.current;
     const button = cta.current;
     if (!el || !button || open) return;
-    if (y < 80 || v < -3) el.dataset.hidden = String(topIsTaken());
+    if (busy.current) el.dataset.hidden = 'false';
+    else if (y < 80 || v < -3) el.dataset.hidden = String(topIsTaken());
     else if (v > 3) el.dataset.hidden = 'true';
     button.dataset.hidden = el.dataset.hidden;
     // The bar itself inverts whatever is under it; a solid button has to be told what it stands on.
@@ -106,7 +110,7 @@ export function Header() {
         <div className="top-side">
           <Langs />
           <span className="top-cta top-gap" aria-hidden="true">
-            {t.nav.estimate}
+            {t.cta.lead}
           </span>
           <button
             ref={burger}
@@ -122,9 +126,16 @@ export function Header() {
           </button>
         </div>
       </div>
-      <A ref={cta} to="/#estimate" className="top-cta top-button" data-hidden="false" data-tone="night">
-        {t.nav.estimate}
-      </A>
+      <div ref={cta} className="top-button" data-hidden="false" data-tone="night">
+        <QuickLead
+          key={lang}
+          place="header"
+          onOpen={on => {
+            busy.current = on;
+            bar.current?.toggleAttribute('data-busy', on);
+          }}
+        />
+      </div>
 
       <div id="menu" ref={menu} className="menu" data-open={open} {...inert(!open)}>
         <nav>

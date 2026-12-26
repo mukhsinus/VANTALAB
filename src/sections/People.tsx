@@ -39,7 +39,7 @@ export function Process() {
           <path d="M0 100Q500 -100 1000 100" />
           <path d="M0 100Q500 -100 1000 100" pathLength="1" className="proc-done" />
         </svg>
-        <span className="proc-dot" aria-hidden="true" />
+        <span className="proc-dot" data-rest="" aria-hidden="true" />
         {steps.map((s, i) => (
           <li key={s.name} style={{ '--x': at(i), '--y': arcY(at(i)) } as CSSProperties}>
             <h3 className="t-3">{s.name}</h3>

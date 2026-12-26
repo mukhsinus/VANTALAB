@@ -1,0 +1,402 @@
+/* ───────── Заявка: одно поле ───────── */
+.lead {
+  --lh: 3.6rem;
+  /* Поле, текст в нём, круглая кнопка и её стрелка. */
+  --lp: #fff;
+  --lt: #08090a;
+  --lb: #08090a;
+  --li: #fff;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+.lead-label {
+  font-weight: 600;
+}
+.lead-line {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: var(--lh);
+  border-radius: 999px;
+  background: var(--lp);
+  color: var(--lt);
+  font-family: var(--display);
+  font-weight: 600;
+  font-stretch: 112%;
+  font-size: 1.1875rem;
+  letter-spacing: -0.015em;
+}
+/* То же кольцо света, что у кнопок: бежит, пока в поле пишут. */
+.lead-line::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--ang),
+    transparent 0 42%,
+    var(--hot) 58%,
+    rgb(var(--fg)) 78%,
+    var(--cool) 92%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.35s;
+  animation: ring 2.6s linear infinite paused;
+  pointer-events: none;
+}
+.lead-line:focus-within::before {
+  opacity: 1;
+  animation-play-state: running;
+}
+.lead-code {
+  padding-left: calc(var(--lh) * 0.44);
+  opacity: 0.52;
+  transition: opacity 0.2s;
+}
+.lead-code[data-on='false'] {
+  display: none;
+}
+.lead-line input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0.4em 0 0.4em;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.lead-code[data-on='false'] + input {
+  padding-left: calc(var(--lh) * 0.44);
+}
+.lead-line input::placeholder {
+  color: inherit;
+  opacity: 0.34;
+}
+/* Браузер красит подставленный номер по-своему: оставляем цвета поля. */
+.lead-line input:autofill {
+  -webkit-text-fill-color: var(--lt);
+  transition: background-color 99999s;
+}
+.lead-go {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: calc(var(--lh) - 0.7rem);
+  height: calc(var(--lh) - 0.7rem);
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--lb);
+  color: var(--li);
+  transition: transform 0.5s var(--ease);
+}
+.lead-go svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.lead-go::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1.5px var(--lb);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Номер набран: от кнопки расходятся волны. */
+.lead-go[data-ready='true']::after {
+  animation: lead-wave 1.7s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+@keyframes lead-wave {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@media (hover: hover) {
+  .lead-go:hover {
+    transform: scale(1.07);
+  }
+}
+.lead:is([data-state='sending'], [data-state='ok']) .lead-line input {
+  color: transparent;
+}
+.lead:is([data-state='sending'], [data-state='ok']) .lead-code {
+  opacity: 0;
+}
+.lead[data-state='sending'] .lead-go {
+  transform: scale(1.1);
+}
+.lead[data-state='need'] .lead-line {
+  animation: lead-no 0.45s;
+}
+@keyframes lead-no {
+  25% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+/* Ответ раскрывается из той же кнопки, которая втянула номер. */
+.lead-ok {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding-inline: 1rem;
+  border-radius: inherit;
+  background: var(--lb);
+  box-shadow: inset 0 0 0 1.5px rgb(128 133 143 / 0.4);
+  color: var(--li);
+  font-family: var(--text);
+  font-size: min(1em, clamp(1rem, 4.6vw, 1.3rem));
+  letter-spacing: 0;
+  white-space: nowrap;
+  clip-path: circle(0 at calc(100% - var(--lh) / 2) 50%);
+  pointer-events: none;
+}
+.lead[data-state='ok'] .lead-ok {
+  clip-path: circle(150% at calc(100% - var(--lh) / 2) 50%);
+  transition: clip-path 0.85s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.lead-ok svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+}
+.lead-ok svg path {
+  stroke-dasharray: 24;
+  animation: tick 0.7s 0.45s var(--ease) backwards;
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+.lead-need {
+  font-weight: 500;
+  color: #b00f27;
+}
+.night .lead-need {
+  color: #ff98a5;
+}
+.lead-need:empty {
+  display: none;
+}
+.lead-note {
+  margin-top: 0.85rem;
+  color: rgb(var(--fg) / 0.78);
+}
+.lead-fail {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem 0;
+}
+.lead-fail .btn {
+  margin-top: 0.7rem;
+}
+.lead-fail span {
+  color: rgb(var(--fg2));
+}
+.swallow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  visibility: visible;
+  pointer-events: none;
+}
+.swallow > span {
+  position: absolute;
+  white-space: pre;
+  color: inherit;
+}
+.trap {
+  position: absolute;
+  left: -200vw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.spin {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Второй шаг: появляется под полем, когда заявка уже ушла. */
+.more {
+  animation: more-in 0.8s 0.5s var(--ease) backwards;
+}
+@keyframes more-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+.more form {
+  display: grid;
+  gap: 1.1rem;
+}
+.more legend {
+  margin-bottom: 0.85rem;
+  font-weight: 600;
+}
+.night .chip > span {
+  background: rgb(var(--fg) / 0.13);
+}
+.night .chip input:checked + span {
+  background: rgb(var(--fg));
+}
+@media (hover: hover) {
+  .night .chip:hover > span {
+    background: rgb(var(--fg) / 0.22);
+  }
+  .night .chip:hover input:checked + span {
+    background: rgb(var(--fg));
+  }
+}
+.more-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.more-line input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  height: 3.5rem;
+  padding-inline: 1.4rem;
+  border: 1.5px solid rgb(var(--line) / 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  outline: none;
+  transition: border-color 0.25s;
+}
+.more-line input::placeholder {
+  color: rgb(var(--fg2));
+  opacity: 1;
+}
+.more-line input:focus {
+  border-color: rgb(var(--fg));
+}
+.more-ok {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 600;
+}
+.more-ok svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* Кнопка, которая на месте становится полем. */
+.quick {
+  --lh: 2.9rem;
+  position: relative;
+  display: grid;
+  width: var(--w0);
+  height: var(--lh);
+  border-radius: 999px;
+  background: var(--lp);
+  color: var(--lt);
+  transition:
+    width 0.65s var(--ease),
+    background-color 0.35s,
+    color 0.35s;
+}
+.quick-open {
+  height: 100%;
+  padding-inline: 1.35rem;
+  border-radius: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.25s;
+}
+.quick-form {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0s 0.2s;
+}
+.quick[data-open='true'] .quick-open {
+  opacity: 0;
+}
+.quick[data-open='true'] .quick-form {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s 0.12s;
+}
+.quick .lead {
+  --lh: inherit;
+  --lp: inherit;
+  --lt: inherit;
+  --lb: inherit;
+  --li: inherit;
+  display: block;
+}
+.quick .lead-line {
+  background: none;
+  font-size: 1.125rem;
+}
+/* Подсказки не раздвигают строку, а висят рядом с ней. */
+.quick :is(.lead-need:not(:empty), .lead-fail) {
+  position: absolute;
+  top: calc(100% + 0.7rem);
+  right: 0;
+  width: max-content;
+  max-width: min(21rem, 86vw);
+  padding: 0.75rem 1.15rem;
+  border-radius: 1.2rem;
+  background: #17181b;
+  color: #f2f3f5;
+  font-size: 1rem;
+  line-height: 1.4;
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.35);
+  animation: line-in 0.5s var(--ease);
+}
+.quick .lead-fail {
+  padding: 1.15rem 1.25rem;
+  --fg: 242 243 245;
+  --fg2: 168 172 180;
+  --bg: 0 0 0;
+}

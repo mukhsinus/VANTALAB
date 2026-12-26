@@ -1,6 +1,9 @@
 import { Fragment, useEffect, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { reducedMotion, useReveal } from '@/lib/motion';
 
+/** The full stop of a heading. It is never printed: the small black hole of the light half comes to stand here. */
+export const Stop = () => <i className="stop" data-rest="" aria-hidden="true" />;
+
 interface PullProps {
   children: string;
   as?: ElementType;
@@ -44,9 +47,12 @@ export function Pull({ children, as: Tag = 'h2', className = 't-2', id }: PullPr
     <Tag ref={ref} id={id} className={`pull ${className}`}>
       {words.map((parts, i) => (
         <Fragment key={i}>
-          {parts.map(part => (
+          {parts.map((part, k) => (
             <span key={part} className="w" style={{ '--i': i } as CSSProperties}>
-              <span>{part}</span>
+              <span>
+                {part}
+                {i === words.length - 1 && k === parts.length - 1 && <Stop />}
+              </span>
             </span>
           ))}
           {i < words.length - 1 ? ' ' : ''}

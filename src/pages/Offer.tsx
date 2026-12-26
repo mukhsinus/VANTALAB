@@ -9,6 +9,7 @@ import { useText } from '@/content/useText';
 import { termText } from '@/lib/brief';
 import { A } from '@/lib/nav';
 import { CaseCard } from '@/components/site/CaseCard';
+import { Day } from '@/components/site/Day';
 import { PageHead } from '@/components/site/PageHead';
 import { Rich } from '@/components/site/Rich';
 import { Pull, Rise } from '@/components/site/text';
@@ -48,7 +49,7 @@ function View({ offer }: { offer: Offer }) {
         </div>
       </PageHead>
       <Relief text={text} kind={offer.kind} lit={offer.cases} />
-      <div className="dome day">
+      <Day plain>
         <section className="wrap split">
           <Pull>{text.inside.title}</Pull>
           <ul className="pieces">
@@ -98,7 +99,7 @@ function View({ offer }: { offer: Offer }) {
             [t.offer.others, OFFERS.filter(o => o !== offer).map(o => o.id)],
           ]}
         />
-      </div>
+      </Day>
       <ContactSection />
     </>
   );

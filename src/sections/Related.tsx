@@ -14,9 +14,11 @@ export function Related({ groups }: { groups: [title: string, ids: PageId[]][] }
           <ul>
             {ids.map(id => (
               <li key={id}>
-                <A to={pathOf(id)}>
+                <A to={pathOf(id)} data-rest-host="">
                   {t.pages[id]}
-                  <ArrowRight />
+                  <span className="related-go" data-rest="" data-cost="1.4">
+                    <ArrowRight />
+                  </span>
                 </A>
               </li>
             ))}

@@ -137,15 +137,17 @@ export function useProgress(ref: RefObject<HTMLElement>, fn: (p: number) => void
   }, [ref, mode]);
 }
 
+/** Calls back on every frame in which the page moved. */
+export function onScroll(fn: (y: number, v: number) => void) {
+  listeners.add(fn);
+  schedule();
+  return () => void listeners.delete(fn);
+}
+
 export function useScroll(fn: (y: number, v: number) => void) {
   const latest = useRef(fn);
   latest.current = fn;
-  useEffect(() => {
-    const l = (y: number, v: number) => latest.current(y, v);
-    listeners.add(l);
-    schedule();
-    return () => void listeners.delete(l);
-  }, []);
+  useEffect(() => onScroll((y, v) => latest.current(y, v)), []);
 }
 
 /* ───────── Появление в кадре ───────── */

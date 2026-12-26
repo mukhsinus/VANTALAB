@@ -11,6 +11,7 @@ import { A } from '@/lib/nav';
 import { scrollToTarget, useScroll } from '@/lib/motion';
 import { track } from '@/lib/track';
 import { Telegram } from '@/components/site/icons';
+import { Day } from '@/components/site/Day';
 import { PageHead } from '@/components/site/PageHead';
 import { Blocks } from '@/components/site/Rich';
 import { Pull } from '@/components/site/text';
@@ -37,7 +38,7 @@ function Contents({ text }: { text: GuideText }) {
     const items = [...el.children] as HTMLElement[];
     const mid = (li?: HTMLElement) => (li ? li.offsetTop + li.offsetHeight / 2 : el.offsetHeight);
     const y = mid(items[i]) + (mid(items[i + 1]) - mid(items[i])) * share;
-    el.style.setProperty('--y', `${y.toFixed(1)}px`);
+    el.parentElement!.style.setProperty('--y', `${y.toFixed(1)}px`);
     setNow(i);
   }, [text]);
   useScroll(draw);
@@ -45,23 +46,26 @@ function Contents({ text }: { text: GuideText }) {
   return (
     <nav className="toc" aria-label={t.guides.contents}>
       <h2 className="t-small">{t.guides.contents}</h2>
-      <ol ref={list}>
-        {text.parts.map((p, i) => (
-          <li key={p.id}>
-            <a
-              href={`#${p.id}`}
-              aria-current={i === now ? 'true' : undefined}
-              onClick={e => {
-                e.preventDefault();
-                history.replaceState(history.state, '', `#${p.id}`);
-                scrollToTarget(document.getElementById(p.id)!, { offset: -96 });
-              }}
-            >
-              {p.title}
-            </a>
-          </li>
-        ))}
-      </ol>
+      <div className="toc-list">
+        <ol ref={list}>
+          {text.parts.map((p, i) => (
+            <li key={p.id}>
+              <a
+                href={`#${p.id}`}
+                aria-current={i === now ? 'true' : undefined}
+                onClick={e => {
+                  e.preventDefault();
+                  history.replaceState(history.state, '', `#${p.id}`);
+                  scrollToTarget(document.getElementById(p.id)!, { offset: -96 });
+                }}
+              >
+                {p.title}
+              </a>
+            </li>
+          ))}
+        </ol>
+        <i className="toc-dot" data-rest="" data-cost="0.25" aria-hidden="true" />
+      </div>
     </nav>
   );
 }
@@ -80,7 +84,7 @@ function View({ guide }: { guide: Guide }) {
           <time dateTime={guide.updated}>{g.checked.replace('{x}', dateText(t, guide.updated))}</time>
         </p>
       </PageHead>
-      <div className="dome day">
+      <Day>
         <div className="wrap guide">
           <Contents text={text} />
           <article id="article" className="article">
@@ -134,7 +138,7 @@ function View({ guide }: { guide: Guide }) {
             [g.more, GUIDES.filter(x => x !== guide).map(x => x.id)],
           ]}
         />
-      </div>
+      </Day>
       <ContactSection />
     </>
   );

@@ -72,3 +72,39 @@ export function pull(g: Glyph, hole: { x: number; y: number }, t: number, small 
 const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => lerp(v, b[i], t) | 0).join()})`;
 /** Gravitational redshift: light climbing out of the well loses energy. */
 export const redshift = (t: number) => mix([242, 243, 245], [214, 40, 62], t);
+
+/** What was typed is drawn into the round button at the end of the field, digit by digit. The field itself is not touched. */
+export function swallow(field: HTMLInputElement, button: HTMLElement, ms = 640): Promise<void> {
+  const line = field.parentElement!;
+  const box = line.getBoundingClientRect();
+  const f = field.getBoundingClientRect();
+  const b = button.getBoundingClientRect();
+  const css = getComputedStyle(field);
+  const layer = document.createElement('div');
+  layer.className = 'fall swallow';
+  layer.setAttribute('aria-hidden', 'true');
+  const ghost = document.createElement('span');
+  ghost.textContent = field.value;
+  ghost.style.cssText = `left:${f.left - box.left + parseFloat(css.paddingLeft)}px;top:${f.top - box.top}px;line-height:${f.height}px;letter-spacing:${css.letterSpacing}`;
+  for (const k of FONT) ghost.style[k] = css[k];
+  layer.append(ghost);
+  line.append(layer);
+  const hole = { x: b.left - box.left + b.width / 2, y: b.top - box.top + b.height / 2 };
+  const all = glyphs(ghost, layer, hole);
+  ghost.remove();
+  return new Promise(done => {
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const q = Math.min(1, (now - t0) / ms);
+      for (const g of all) {
+        const t = Math.min(1, Math.max(0, (q - g.rank * 0.5) / 0.5));
+        const left = pull(g, hole, t, 0.2, -0.9);
+        g.el.style.opacity = String(Math.min(1, left / (b.width * 0.42)));
+      }
+      if (q < 1) return void requestAnimationFrame(step);
+      layer.remove();
+      done();
+    };
+    requestAnimationFrame(step);
+  });
+}

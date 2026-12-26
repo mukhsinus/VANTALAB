@@ -3,6 +3,7 @@ import { dateText } from '@/i18n/format';
 import { GUIDES, pathOf } from '@/data/pages';
 import { filled } from '@/content';
 import { useText } from '@/content/useText';
+import { Day } from '@/components/site/Day';
 import { PageHead } from '@/components/site/PageHead';
 import { Row } from '@/components/site/Row';
 import { ContactSection } from '@/sections/ContactSection';
@@ -13,7 +14,7 @@ export default function Guides() {
   return (
     <>
       <PageHead title={text.title} lead={filled(t, text.lead)} scene="far" long />
-      <div className="dome day">
+      <Day>
         <ul className="wrap svc-rows guide-rows">
           {GUIDES.map(g => (
             <Row
@@ -25,7 +26,7 @@ export default function Guides() {
             />
           ))}
         </ul>
-      </div>
+      </Day>
       <ContactSection />
     </>
   );

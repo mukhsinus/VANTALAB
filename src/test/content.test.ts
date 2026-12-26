@@ -3,7 +3,7 @@ import { loadText, plain, TEXT_PATHS } from '@/content';
 import type { Text } from '@/content/types';
 import { CASES, DISC_ORDER, PROVEN } from '@/data/cases';
 import { GUIDES, OFFERS, pathOf } from '@/data/pages';
-import { betterFit, FEATURES, HAVE, SERVICES, WHEN } from '@/data/pricing';
+import { betterFit, FEATURES, SERVICES, WHEN } from '@/data/pricing';
 import { deskShot, detailShot, phoneShot } from '@/data/shots';
 import { LANGS, loadDict, localize, splitPath, type Dict, type Lang } from '@/i18n';
 import { duration, plural } from '@/i18n/format';
@@ -60,7 +60,6 @@ describe('estimate', () => {
           line: 'Кофейня Nur.',
           kind,
           features: FEATURES,
-          have: HAVE,
           when,
           like: 'medicare',
           colors: ['#000000', '#ffffff', '#e8304a'],

@@ -3,6 +3,7 @@ import { filled } from '@/content';
 import { useText } from '@/content/useText';
 import { A } from '@/lib/nav';
 import { SITE } from '@/data/site';
+import { Day } from '@/components/site/Day';
 import { PageHead } from '@/components/site/PageHead';
 import { Rich } from '@/components/site/Rich';
 import { Pull, Rise } from '@/components/site/text';
@@ -21,7 +22,7 @@ export default function About() {
           </A>
         </div>
       </PageHead>
-      <div className="dome day">
+      <Day>
         <section className="wrap">
           <dl className="sheet">
             {text.facts.map(([name, value]) => (
@@ -65,7 +66,7 @@ export default function About() {
             ))}
           </div>
         </section>
-      </div>
+      </Day>
       <ContactSection />
     </>
   );

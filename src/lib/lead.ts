@@ -1,20 +1,22 @@
 import type { Lang } from '@/i18n';
 
-/** Заявка. Обязателен только контакт: всё остальное можно спросить в переписке. */
+/** Заявка. Нужен только контакт: всё остальное можно спросить в переписке. */
 export interface Lead {
   contact: string;
-  name?: string;
   who?: string;
+  when?: string;
   message?: string;
   brief?: string;
   lang: Lang;
+  /** Дополнение к заявке, которая уже ушла. */
+  more?: boolean;
   /** Скрытое поле: человек его не видит, а бот заполнит. */
   trap?: string;
 }
 
 /** Текст заявки одним сообщением: его же подставляем в Telegram, если форма не дошла. */
 export function leadText(lead: Lead): string {
-  return [lead.brief, lead.who, lead.message, [lead.name, lead.contact].filter(Boolean).join(', ')]
+  return [lead.brief, lead.who, lead.when, lead.message, lead.contact]
     .map(s => s?.trim())
     .filter(Boolean)
     .join('\n');

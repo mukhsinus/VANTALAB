@@ -1,0 +1,63 @@
+/* ───────── Малая чёрная дыра светлой половины ───────── */
+/* Полотно лежит на фоне светлой половины и под её содержимым. */
+.fabric {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.dome > .fabric {
+  margin: 0;
+}
+.fabric canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  will-change: transform;
+}
+/* Место точки в конце заголовка: стоит на строке сразу за последней буквой. */
+.stop {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  transform: translate(0.2em, -0.115em);
+}
+
+/* Где дыра может остановиться, там кнопки сами становятся тонкими кольцами: чёрным остаётся только она. */
+.svc-go,
+.faq-mark,
+.related-go,
+.est-key {
+  transition:
+    color 0.22s,
+    background-color 0.35s,
+    box-shadow 0.35s;
+}
+.dome[data-drop] :is(.proc-dot, .toc-dot) {
+  background: none;
+  box-shadow: none;
+}
+.dome[data-drop] .est-key {
+  background: none;
+  color: rgb(var(--fg));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--line) / 0.24);
+}
+.dome[data-drop] [data-held] {
+  color: #fff;
+  box-shadow: none;
+}
+/* Строка ввода белая и лежит выше полотна: здесь дыру изображает сама клавиша. */
+.dome[data-drop] .est-key[data-held] {
+  background: #000;
+}
+@media (max-width: 899px) {
+  .dome[data-drop] .svc-go:not([data-held]) {
+    background: none;
+    color: rgb(var(--fg));
+    box-shadow: inset 0 0 0 1.5px rgb(var(--line) / 0.24);
+  }
+  .dome[data-drop] .svc-go[data-held] {
+    background: none;
+  }
+}

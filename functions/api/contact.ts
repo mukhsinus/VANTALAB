@@ -20,7 +20,7 @@ const SCRIPT_URL =
   'https://script.google.com/macros/s/AKfycbzR0eBT5AhuMsSFQ-9BDWIQJS3PlZrrYg_PhyDQRRkRg6euhytM1DZLz2jPHJAZ0T6e/exec';
 
 const MAX_BODY = 16_000;
-const LIMITS = { name: 100, who: 60, message: 1000, brief: 2000, page: 300 };
+const LIMITS = { name: 100, who: 60, when: 60, message: 1000, brief: 2000, page: 300 };
 
 const reply = (status: number, body: { status: 'success' | 'error'; message?: string }) =>
   new Response(JSON.stringify(body), {
@@ -28,7 +28,7 @@ const reply = (status: number, body: { status: 'success' | 'error'; message?: st
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 
-type Lead = Record<keyof typeof LIMITS, string> & { contact: string; lang: string };
+type Lead = Record<keyof typeof LIMITS, string> & { contact: string; lang: string; more: boolean };
 
 function read(raw: Record<string, unknown>): Lead | null {
   const text = (key: string, max: number) => (typeof raw[key] === 'string' ? (raw[key] as string).trim().slice(0, max) : '');
@@ -40,16 +40,22 @@ function read(raw: Record<string, unknown>): Lead | null {
     lang: ['ru', 'uz', 'en'].includes(lang) ? lang : 'ru',
     name: text('name', LIMITS.name),
     who: text('who', LIMITS.who),
+    when: text('when', LIMITS.when),
     message: text('message', LIMITS.message),
     brief: text('brief', LIMITS.brief),
     page: text('page', LIMITS.page),
+    more: raw.more === true,
   };
 }
+
+/** Человек сначала оставил номер, а потом дописал подробности: это не новая заявка. */
+const title = (l: Lead) => (l.more ? 'Дополнение к заявке' : 'Заявка с сайта');
 
 /** Всё, кроме имени и контакта: их каналы показывают отдельно. */
 function details(l: Lead): string {
   return [
     l.who && `Кого не хватает: ${l.who}`,
+    l.when && `Запуск: ${l.when}`,
     l.message && `Сообщение: ${l.message}`,
     l.brief && `Расчёт:\n${l.brief}`,
     `Язык: ${l.lang}`,
@@ -66,7 +72,7 @@ async function toTelegram(l: Lead, env: Env): Promise<boolean> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       chat_id: env.TELEGRAM_CHAT_ID,
-      text: ['Заявка с сайта', `Контакт: ${l.contact}`, l.name && `Имя: ${l.name}`, details(l)].filter(Boolean).join('\n'),
+      text: [title(l), `Контакт: ${l.contact}`, l.name && `Имя: ${l.name}`, details(l)].filter(Boolean).join('\n'),
       link_preview_options: { is_disabled: true },
     }),
     signal: AbortSignal.timeout(4_000),
@@ -80,7 +86,11 @@ async function toScript(l: Lead, env: Env): Promise<boolean> {
   const res = await fetch(env.LEAD_WEBHOOK_URL || SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ name: l.name || 'Не указано', email: l.contact, message: details(l) }).toString(),
+    body: new URLSearchParams({
+      name: l.name || 'Не указано',
+      email: l.contact,
+      message: l.more ? `${title(l)}\n${details(l)}` : details(l),
+    }).toString(),
     signal: AbortSignal.timeout(7_000),
   });
   const data = (await res.json()) as { status?: string };

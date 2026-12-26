@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onRequest, type Env } from '../../functions/api/contact';
-import { normalizeContact } from '@/lib/contact';
+import { isLocal, normalizeContact, showContact } from '@/lib/contact';
 import { leadText } from '@/lib/lead';
 
 describe('normalizeContact', () => {
@@ -9,6 +9,7 @@ describe('normalizeContact', () => {
     ['+998 (90) 123-45-67', '+998901234567'],
     ['998901234567', '+998901234567'],
     ['8 912 345 67 89', '+79123456789'],
+    ['8 90 123 45 67', '+998901234567'],
     ['+7 912 345-67-89', '+79123456789'],
     ['@some_user', '@some_user'],
     ['some_user', '@some_user'],
@@ -21,8 +22,33 @@ describe('normalizeContact', () => {
   );
 });
 
+describe('showContact', () => {
+  it.each([
+    ['901234567', '90 123 45 67'],
+    ['9012', '90 12'],
+    ['+998901234567', '90 123 45 67'],
+    ['998901234567', '90 123 45 67'],
+    ['+998 (90) 123-45-67', '90 123 45 67'],
+    ['+79123456789', '+79123456789'],
+    ['+9', '+9'],
+    ['@some_user', '@some_user'],
+    ['', ''],
+  ])('%s is shown as "%s"', (raw, shown) => expect(showContact(raw)).toBe(shown));
+
+  it('never changes who will be answered', () => {
+    for (const raw of ['901234567', '+998901234567', '998 90 123 45 67', '+7 912 345-67-89', '@some_user', 'name@mail.uz'])
+      expect(normalizeContact(showContact(raw))).toBe(normalizeContact(raw));
+  });
+
+  it('shows the country code only next to a local number', () => {
+    expect(['', '90 123 45 67', '+7912', '@nick'].map(isLocal)).toEqual([true, true, false, false]);
+  });
+});
+
 it('leadText keeps everything the visitor wrote', () => {
-  expect(leadText({ contact: '@nick', name: 'Anna', who: 'Гостей', message: 'Кафе', lang: 'ru' })).toBe('Гостей\nКафе\nAnna, @nick');
+  expect(leadText({ contact: '@nick', who: 'Гостей', when: 'В течение месяца', message: 'Кафе', lang: 'ru' })).toBe(
+    'Гостей\nВ течение месяца\nКафе\n@nick',
+  );
 });
 
 describe('POST /api/contact', () => {
@@ -46,13 +72,22 @@ describe('POST /api/contact', () => {
 
   it('goes straight to Telegram when it is configured', async () => {
     const fetch = answers({ ok: true });
-    const res = await post({ contact: '901234567', name: 'Анна', message: 'Кафе' }, telegram);
+    const res = await post({ contact: '901234567', message: 'Кафе' }, telegram);
     expect(res.status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(1);
     const sent = JSON.parse(String(fetch.mock.calls[0][1].body));
     expect(sent.chat_id).toBe('42');
     expect(sent.text).toContain('+998901234567');
-    expect(sent.text).toContain('Анна');
+    expect(sent.text).toMatch(/^Заявка с сайта/);
+    expect(sent.text).toContain('Кафе');
+  });
+
+  it('tells an addition from a new request', async () => {
+    const fetch = answers({ ok: true });
+    await post({ contact: '901234567', when: 'В течение месяца', more: true }, telegram);
+    const { text } = JSON.parse(String(fetch.mock.calls[0][1].body));
+    expect(text).toMatch(/^Дополнение к заявке/);
+    expect(text).toContain('Запуск: В течение месяца');
   });
 
   it('falls back to the script when Telegram refuses', async () => {

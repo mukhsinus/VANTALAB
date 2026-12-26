@@ -4,12 +4,10 @@ import { durationFrom, inline, priceFrom } from '@/i18n/format';
 import { caseById, type CaseId } from '@/data/cases';
 import {
   FEATURES,
-  HAVE,
   service,
   SERVICES,
   WHEN,
   type FeatureId,
-  type HaveId,
   type KindChoice,
   type ServiceId,
   type WhenId,
@@ -21,14 +19,13 @@ export interface Brief {
   line: string;
   kind: KindChoice | null;
   features: FeatureId[];
-  have: HaveId[];
   when: WhenId | null;
   like: CaseId | null;
   /** Цвета наброска, если их выбрали. null: те, что идут к делу. */
   colors: readonly string[] | null;
 }
 
-export const EMPTY: Brief = { line: '', kind: null, features: [], have: [], when: null, like: null, colors: null };
+export const EMPTY: Brief = { line: '', kind: null, features: [], when: null, like: null, colors: null };
 
 /** Расчёт хранится в браузере посетителя месяц: он вернётся, а его плитка в диске и ответы на месте. */
 const KEY = 'vantalab-brief';
@@ -46,7 +43,6 @@ export function readBrief(raw: string | null, now = Date.now()): Brief {
       line: typeof b.line === 'string' ? b.line.slice(0, 200) : '',
       kind: one<KindChoice>([...SERVICES.map(s => s.id), 'help'], b.kind),
       features: known(FEATURES, b.features),
-      have: known(HAVE, b.have),
       when: one(WHEN, b.when),
       like: caseById(b.like)?.id ?? null,
       colors: hex ? b.colors : null,
@@ -97,7 +93,7 @@ export function useBrief(): Brief {
   );
 }
 
-export const isEmpty = (b: Brief) => !b.line.trim() && !b.kind && !b.features.length && !b.have.length && !b.when && !b.like;
+export const isEmpty = (b: Brief) => !b.line.trim() && !b.kind && !b.features.length && !b.when && !b.like;
 
 export function presetFrom(id: CaseId) {
   const c = caseById(id);
@@ -118,8 +114,6 @@ export function composeBrief(t: Dict, b: Brief): string[] {
   if (b.like) lines.push(put(m.like, caseById(b.like)!.name));
   if (b.features.length) lines.push(put(m.inside, list(b.features.map(f => t.estimate.featureItems[f]))));
   if (b.colors) lines.push(put(m.colors, `${b.colors[0]}, ${b.colors[2]}`));
-  if (b.have.includes('none')) lines.push(m.nothing);
-  else if (b.have.length) lines.push(put(m.have, list(b.have.map(h => t.estimate.haveItems[h]))));
   if (b.when) lines.push(put(m.when, inline(t.estimate.whenItems[b.when])));
   if (b.kind && b.kind !== 'help') lines.push(put(m.price, priceFrom(t, service(b.kind).usd)));
   return lines;

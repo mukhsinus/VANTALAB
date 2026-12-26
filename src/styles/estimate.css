@@ -26,6 +26,26 @@
   text-overflow: ellipsis;
   outline: none;
 }
+.est-about input {
+  padding-right: clamp(4rem, 5.6vw, 5rem);
+}
+/* Круглая клавиша в конце строки: собрать набросок. */
+.est-key {
+  position: absolute;
+  right: 0.65rem;
+  top: 0.65rem;
+  bottom: 0.65rem;
+  display: grid;
+  place-content: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(var(--fg));
+  color: rgb(var(--bg));
+}
+.est-key svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
 .est-about input::placeholder {
   color: rgb(var(--fg3));
   opacity: 1;
@@ -266,82 +286,25 @@
 .est-send {
   width: 100%;
 }
-.est-panel form {
-  display: grid;
-  gap: 0.5rem;
+.est-panel .lead {
+  --lh: 3.5rem;
+  --lp: rgb(255 255 255 / 0.12);
+  --lt: #f2f3f5;
+  --lb: #f2f3f5;
+  --li: #08090a;
+  gap: 0.6rem;
 }
-.est-panel form label {
+.est-panel .lead-label {
   font-size: 0.9375rem;
+  font-weight: 400;
   color: rgb(var(--fg2));
 }
-.est-line {
-  position: relative;
+.est-panel .more {
+  padding-top: 0.4rem;
 }
-.est-line input {
-  width: 100%;
-  height: 3.4rem;
-  padding-inline: 1.3rem 3.9rem;
-  border-radius: 999px;
-  border: 1.5px solid rgb(var(--line) / 0.3);
-  background: transparent;
-  color: inherit;
-  outline: none;
-  transition: border-color 0.25s;
-}
-.est-line input::placeholder {
-  color: rgb(var(--fg3));
-  opacity: 1;
-}
-.est-line input:focus {
-  border-color: rgb(var(--fg));
-}
-.est-line input[aria-invalid='true'] {
-  border-color: #ff7285;
-}
-.est-line button {
-  position: absolute;
-  right: 0.35rem;
-  top: 0.35rem;
-  display: grid;
-  place-content: center;
-  width: 2.7rem;
-  height: 2.7rem;
-  border-radius: 50%;
-  background: rgb(var(--fg) / 0.14);
-  transition: background-color 0.25s;
-}
-.est-line button:hover {
-  background: rgb(var(--fg) / 0.28);
-}
-.est-line button svg {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-.est-need {
-  font-size: 0.9375rem;
-  color: #ff98a5;
-}
-.est-need .link {
-  color: rgb(var(--fg));
-}
-.est-ok {
-  display: flex;
-  gap: 0.9rem;
-  color: rgb(var(--fg2));
-  animation: line-in 0.7s var(--ease);
-}
-.est-ok strong {
-  display: block;
-  color: rgb(var(--fg));
-}
-.est-ok > svg {
-  flex: none;
-  width: 2.4rem;
-  height: 2.4rem;
-  padding: 0.55rem;
-  border-radius: 50%;
-  background: #46d17c;
-  color: #000;
+.est-panel .chip > span {
+  min-height: 2.6rem;
+  padding: 0.35rem 1rem;
 }
 /* Телефон: цена и отправка всегда под рукой, пока отмечаете. */
 .est-bar {
@@ -385,7 +348,7 @@
 }
 @media (max-width: 999px) {
   /* Клавиатура занимает половину экрана: на время ввода номера набросок уходит. */
-  .est-grid:has(#est-contact:focus) .est-view {
+  .est-grid:has(.lead input:focus) .est-view {
     transform: translateY(-130%);
   }
 }

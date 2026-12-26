@@ -30,9 +30,6 @@ export const service = (id: ServiceId): Service => SERVICES.find(s => s.id === i
 export type FeatureId = 'catalog' | 'pay' | 'booking' | 'tg' | 'crm' | 'account' | 'admin' | 'langs' | 'motion';
 export const FEATURES: FeatureId[] = ['catalog', 'pay', 'booking', 'tg', 'crm', 'account', 'admin', 'langs', 'motion'];
 
-export type HaveId = 'logo' | 'texts' | 'photos' | 'domain' | 'old' | 'none';
-export const HAVE: HaveId[] = ['logo', 'texts', 'photos', 'domain', 'old', 'none'];
-
 export type WhenId = 'asap' | 'month' | 'later' | 'price';
 export const WHEN: WhenId[] = ['asap', 'month', 'later', 'price'];
 

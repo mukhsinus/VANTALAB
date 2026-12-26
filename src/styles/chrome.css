@@ -30,6 +30,8 @@
 .page {
   position: relative;
   z-index: 1;
+  /* Солнце рассвета шире экрана. */
+  overflow-x: clip;
 }
 
 .skip {
@@ -154,26 +156,41 @@
   z-index: 61;
   top: calc((var(--head) - 2.9rem) / 2);
   right: var(--gut);
-  background: #f2f3f5;
-  color: #000;
-  transition:
-    transform 0.65s var(--ease),
-    background-color 0.35s,
-    color 0.35s;
+  display: none;
+  --lp: #f2f3f5;
+  --lt: #08090a;
+  --lb: #08090a;
+  --li: #fff;
+  transition: transform 0.65s var(--ease);
 }
 .top-button[data-tone='day'] {
-  background: #08090a;
-  color: #fff;
+  --lp: #08090a;
+  --lt: #fff;
+  --lb: #fff;
+  --li: #08090a;
+}
+.top-button .quick[data-open='true'] {
+  width: 21rem;
+}
+/* Пока пишут номер, поле ложится поверх языков. */
+.top .langs {
+  transition: opacity 0.3s;
+}
+.top[data-busy] .langs {
+  opacity: 0;
 }
 .top-button[data-hidden='true'] {
   transform: translateY(calc(var(--head) * -1.1));
 }
 .top:focus-within + .top-button,
-.top-button:focus-visible {
+.top-button:focus-within {
   transform: none;
 }
 @media (hover: hover) {
-  .top-button:not([data-hidden='true']):hover {
+  .top-button .quick:not([data-open='true']) {
+    transition: transform 0.6s var(--ease);
+  }
+  .top-button .quick:not([data-open='true']):hover {
     transform: scale(1.04);
   }
 }
@@ -203,6 +220,9 @@
   .top .langs,
   .top-cta {
     display: flex;
+  }
+  .top-button {
+    display: block;
   }
   .top-side {
     margin-left: 0;
@@ -310,12 +330,28 @@
   transition: transform 0.6s var(--ease);
 }
 .mbar[data-show='true'] {
-  transform: none;
+  transform: translateY(calc(var(--kb, 0px) * -1));
 }
-.mbar .btn {
-  flex: 1;
+.mbar :is(.quick, .btn) {
   pointer-events: auto;
   box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 0.45);
+}
+.mbar .quick {
+  --lh: 3.5rem;
+  --lp: #f2f3f5;
+  --lt: #08090a;
+  --lb: #08090a;
+  --li: #fff;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.0625rem;
+}
+/* Подсказки над строкой: под ней уже край экрана. */
+.mbar .quick :is(.lead-need:not(:empty), .lead-fail) {
+  top: auto;
+  bottom: calc(100% + 0.8rem);
+  right: auto;
+  left: 0;
 }
 .mbar .btn-round {
   flex: none;

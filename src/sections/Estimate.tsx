@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLang } from '@/i18n';
 import { money, priceFrom } from '@/i18n/format';
-import { betterFit, FEATURES, HAVE, service, SERVICES, WHEN, type HaveId, type ServiceId } from '@/data/pricing';
+import { betterFit, FEATURES, service, SERVICES, type ServiceId } from '@/data/pricing';
 import { telegramLink } from '@/data/site';
 import { composeBrief, EMPTY, isEmpty, setBrief, termText, toggle, useBrief, type Brief } from '@/lib/brief';
-import { normalizeContact } from '@/lib/contact';
 import { useKit } from '@/lib/kit';
-import { leadText, sendLead } from '@/lib/lead';
 import { reducedMotion, useOnScreen } from '@/lib/motion';
 import { track } from '@/lib/track';
-import { Check, Telegram } from '@/components/site/icons';
-import { Pull, Rise } from '@/components/site/text';
+import { ArrowRight, Telegram } from '@/components/site/icons';
+import { LeadField, LeadMore } from '@/components/site/LeadField';
+import { Pull, Rise, Stop } from '@/components/site/text';
 
 interface ChipProps {
   type: 'radio' | 'checkbox';
@@ -129,6 +128,15 @@ function Ask({ line, demo, onDemo, onLine }: AskProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, lines]);
 
+  /** The round key: takes the example that is being typed as one's own, or simply ends the typing. */
+  const build = () => {
+    track('estimate_key');
+    const s = text.trim() || demo?.find(x => hint && x.startsWith(hint)) || e.tries[0][1];
+    setText(s);
+    commit(s);
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+
   return (
     <div ref={box} className="est-ask">
       <label htmlFor="est-about" className="t-3">
@@ -152,6 +160,9 @@ function Ask({ line, demo, onDemo, onLine }: AskProps) {
             commit(text);
           }}
         />
+        <button type="button" className="est-key" data-rest="" aria-label={e.build} onClick={build}>
+          <ArrowRight />
+        </button>
       </div>
       <div className="est-tries">
         {e.tries.map(([label, full]) => (
@@ -192,8 +203,7 @@ export function Estimate({ preset, example }: EstimateProps) {
   const text = lines.join('\n');
   const kind = b.kind && b.kind !== 'help' ? service(b.kind) : null;
   const upgrade = betterFit(b.kind, b.features);
-  const [contact, setContact] = useState('');
-  const [state, setState] = useState<'idle' | 'need' | 'sending' | 'ok' | 'fail'>('idle');
+  const [sent, setSent] = useState('');
   const [demo, setDemo] = useState('');
   const started = useRef(false);
 
@@ -209,23 +219,8 @@ export function Estimate({ preset, example }: EstimateProps) {
       started.current = true;
       track('estimate_start');
     }
-    if (state === 'ok') setState('idle');
     setBrief(fresh && preset ? { kind: preset, ...patch } : patch);
   };
-  const pickHave = (h: HaveId) =>
-    change({ have: h === 'none' ? (b.have.includes('none') ? [] : ['none']) : toggle(b.have, h).filter(x => x !== 'none') });
-
-  const lead = { contact, brief: text, lang };
-  const submit = async (ev: FormEvent) => {
-    ev.preventDefault();
-    const good = normalizeContact(contact);
-    if (!good) return setState('need');
-    setState('sending');
-    const ok = await sendLead({ ...lead, contact: good });
-    track(ok ? 'lead_sent' : 'lead_failed', { from: 'estimate', kind: b.kind });
-    setState(ok ? 'ok' : 'fail');
-  };
-
   const colors = kit && !fresh ? kit.palettes(b) : [];
   const now = b.colors ?? colors[0];
 
@@ -246,7 +241,7 @@ export function Estimate({ preset, example }: EstimateProps) {
           onLine={line => change(kit ? kit.applyLine(b, line) : { line })}
         />
 
-        <div className="est-side">
+        <div className="est-side" data-sent={!!sent}>
           <div className="est-view night" data-holds-top="">
             {kit && sketch && <kit.Mini sketch={sketch} lang={lang} />}
           </div>
@@ -283,50 +278,8 @@ export function Estimate({ preset, example }: EstimateProps) {
               {e.send}
             </a>
 
-            {state === 'ok' ? (
-              <p className="est-ok" role="status">
-                <Check />
-                <span>
-                  <strong>{t.contact.okTitle}</strong>
-                  {t.contact.okText}
-                </span>
-              </p>
-            ) : (
-              <form onSubmit={submit} noValidate>
-                <label htmlFor="est-contact">{e.or}</label>
-                <div className="est-line">
-                  <input
-                    id="est-contact"
-                    name="contact"
-                    autoComplete="tel"
-                    placeholder={t.contact.contactHint}
-                    value={contact}
-                    aria-invalid={state === 'need'}
-                    aria-describedby={state === 'need' ? 'est-need' : undefined}
-                    onChange={ev => {
-                      setContact(ev.target.value);
-                      if (state !== 'idle') setState('idle');
-                    }}
-                  />
-                  <button type="submit" disabled={state === 'sending'} aria-label={t.contact.send}>
-                    {state === 'sending' ? <i className="spin" /> : <Check />}
-                  </button>
-                </div>
-                {state === 'need' && (
-                  <p id="est-need" className="est-need" role="alert">
-                    {t.contact.need}
-                  </p>
-                )}
-                {state === 'fail' && (
-                  <p className="est-need" role="alert">
-                    {t.contact.failTitle}.{' '}
-                    <a href={telegramLink(leadText(lead))} target="_blank" rel="noopener" className="link">
-                      {t.cta.telegram}
-                    </a>
-                  </p>
-                )}
-              </form>
-            )}
+            <LeadField from="estimate" label={e.or} onSent={setSent} />
+            {sent && <LeadMore contact={sent} ask="when" />}
             {!fresh && (
               <details className="est-msg">
                 <summary>{e.message}</summary>
@@ -337,13 +290,16 @@ export function Estimate({ preset, example }: EstimateProps) {
                 </p>
               </details>
             )}
-            <p className="est-note">{e.note}</p>
+            {!sent && <p className="est-note">{e.note}</p>}
           </aside>
         </div>
 
         <div className="est-pick">
           <fieldset>
-            <legend className="t-3">{e.what}</legend>
+            <legend className="t-3">
+              {e.what}
+              <Stop />
+            </legend>
             <div className="kinds">
               {SERVICES.map(s => (
                 <label key={s.id} className="kind">
@@ -374,7 +330,10 @@ export function Estimate({ preset, example }: EstimateProps) {
             </div>
           </fieldset>
           <fieldset>
-            <legend className="t-3">{e.features}</legend>
+            <legend className="t-3">
+              {e.features}
+              <Stop />
+            </legend>
             <div className="chips">
               {FEATURES.map(f => (
                 <Chip
@@ -417,26 +376,6 @@ export function Estimate({ preset, example }: EstimateProps) {
               </div>
             </fieldset>
           )}
-          <fieldset>
-            <legend className="t-3">{e.have}</legend>
-            <div className="chips">
-              {HAVE.map(h => (
-                <Chip key={h} type="checkbox" name="have" checked={b.have.includes(h)} onChange={() => pickHave(h)}>
-                  {e.haveItems[h]}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="t-3">{e.when}</legend>
-            <div className="chips">
-              {WHEN.map(w => (
-                <Chip key={w} type="radio" name="when" checked={b.when === w} onChange={() => change({ when: w })}>
-                  {e.whenItems[w]}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
           {kind && (
             <div className="est-bar night">
               <span>

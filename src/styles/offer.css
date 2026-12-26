@@ -280,16 +280,16 @@ html:not(.js) .relief-place {
   font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
   font-weight: 500;
 }
-.related svg {
+.related-go {
   flex: none;
+  display: grid;
+  place-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.related svg {
   width: 1.35rem;
   height: 1.35rem;
-  transition: transform 0.6s var(--ease);
-}
-@media (hover: hover) {
-  .related a:hover svg {
-    transform: translateX(0.45rem);
-  }
 }
 @media (min-width: 800px) {
   .related {

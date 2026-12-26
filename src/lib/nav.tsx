@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { loadDict, localize, splitPath, useLang, type Lang } from '@/i18n';
 import { preloadRoute } from '@/routes';
 import { prepareFlight, type Card } from './flight';
+import { prepareIris } from './iris';
 import { reducedMotion, scrollToTarget } from './motion';
 
 type WithTransition = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
@@ -31,12 +32,19 @@ export function useGo() {
       const doc = document as WithTransition;
       if (!doc.startViewTransition || reducedMotion() || opts.keepScroll) return move();
       const flight = prepareFlight(path, card);
+      const iris = prepareIris(!!flight);
       const change = doc.startViewTransition(() => {
         move();
         flight?.land();
+        iris.land();
       });
       change.ready.then(() => flight?.fly()).catch(() => undefined);
-      change.finished.catch(() => undefined).then(() => flight?.end());
+      change.finished
+        .catch(() => undefined)
+        .then(() => {
+          flight?.end();
+          iris.end();
+        });
     },
     [navigate],
   );

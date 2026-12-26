@@ -1,4 +1,5 @@
 import { useLang } from '@/i18n';
+import { Day } from '@/components/site/Day';
 import { PageHead } from '@/components/site/PageHead';
 import { ContactSection } from '@/sections/ContactSection';
 import { Estimate } from '@/sections/Estimate';
@@ -11,14 +12,14 @@ export default function Services() {
   return (
     <>
       <PageHead title={t.services.title} lead={t.services.lead} scene="orbit" />
-      <div className="dome day">
+      <Day>
         <section className="wrap" aria-label={t.services.title}>
           <ServiceRows detailed />
         </section>
         <Estimate />
         <Process />
         <Faq />
-      </div>
+      </Day>
       <ContactSection />
     </>
   );

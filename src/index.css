@@ -9,6 +9,8 @@
 @import './styles/pages.css';
 @import './styles/offer.css';
 @import './styles/guide.css';
+@import './styles/drop.css';
+@import './styles/lead.css';
 
 @tailwind base;
 @tailwind components;

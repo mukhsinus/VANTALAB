@@ -23,8 +23,8 @@ export function Row({ to, name, about, side, scene }: Props) {
   // The dark copy is only for the cursor: it is not in the page that search robots and assistants read.
   const [live, setLive] = useState(false);
   useEffect(() => setLive(true), []);
-  const go = (
-    <span className="svc-go">
+  const go = (rest?: string) => (
+    <span className="svc-go" data-rest={rest}>
       <ArrowRight />
     </span>
   );
@@ -37,15 +37,15 @@ export function Row({ to, name, about, side, scene }: Props) {
   );
   return (
     <li>
-      <A to={to} className="svc" onPointerEnter={enter} onPointerLeave={enter}>
+      <A to={to} className="svc" data-rest-host="" onPointerEnter={enter} onPointerLeave={enter}>
         <span className="svc-in">
           {body}
-          {go}
+          {go('')}
         </span>
         {live && (
           <span className="svc-in svc-dark night" aria-hidden="true">
             {body}
-            {scene ? <span className="svc-scene">{scene}</span> : go}
+            {scene ? <span className="svc-scene">{scene}</span> : go()}
           </span>
         )}
       </A>

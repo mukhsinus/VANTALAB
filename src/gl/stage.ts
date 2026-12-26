@@ -174,6 +174,13 @@ class Stage {
     this.sync();
   }
 
+  /** Where the shadow is on the screen now, or the middle of the screen if nobody looks at it. */
+  hole() {
+    const [w, h] = [window.innerWidth, window.innerHeight];
+    const seen = this.view && this.windows.size > 0 && this.view.fall < 0.5;
+    return seen ? holeOnScreen(this.view!, w, h) : { x: w / 2, y: h / 2, r: 0 };
+  }
+
   pick(x: number, y: number): Hit | null {
     return this.h?.pick(x, y) ?? null;
   }

@@ -341,6 +341,10 @@
 ::view-transition-group(*) {
   animation-duration: 0.01s;
 }
+/* Сразу на новом месте: старый снимок поднимаем на прокрутку сами, ниже. */
+::view-transition-group(page) {
+  animation: none;
+}
 ::view-transition-old(root),
 ::view-transition-new(root),
 ::view-transition-old(stage),
@@ -356,11 +360,45 @@
   opacity: 1;
 }
 ::view-transition-old(page) {
+  /* Снимок старой страницы лежит от её начала, а читали её не с начала. */
+  top: var(--sy, 0px);
   animation: fall-in 0.5s cubic-bezier(0.55, 0, 0.9, 0.3) both;
-  transform-origin: var(--hx, 50vw) var(--hy, 50vh);
+  transform-origin: var(--hx, 50vw) calc(var(--hy, 50vh) - var(--sy, 0px));
 }
 ::view-transition-new(page) {
   animation: come-out 0.7s 0.28s var(--ease) both;
+}
+/* Из светлой половины: малая дыра раскрывается на весь экран, и только потом в темноте загорается новая страница. */
+html[data-iris]::view-transition-old(page) {
+  animation: iris-old 0.72s cubic-bezier(0.62, 0, 0.3, 1) both;
+}
+html[data-iris]::view-transition-new(page) {
+  background-color: #000;
+  animation:
+    iris 0.72s cubic-bezier(0.62, 0, 0.3, 1) both,
+    iris-clear 0.6s 0.66s linear both;
+}
+@keyframes iris-old {
+  99% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+}
+@keyframes iris {
+  from {
+    clip-path: circle(var(--r0) at var(--hx) calc(var(--hy) + var(--ny, 0px)));
+  }
+  to {
+    clip-path: circle(var(--r1) at var(--hx) calc(var(--hy) + var(--ny, 0px)));
+  }
+}
+@keyframes iris-clear {
+  to {
+    background-color: transparent;
+  }
 }
 /* Картинка проекта переходит со страницы на страницу: из диска, с колеса или из списка в шапку кейса. */
 .flyer {

@@ -1,4 +1,5 @@
 import { Dawn } from '@/components/site/Dawn';
+import { Day } from '@/components/site/Day';
 import { SITE } from '@/data/site';
 import { ContactSection } from '@/sections/ContactSection';
 import { Estimate } from '@/sections/Estimate';
@@ -18,13 +19,13 @@ export default function Index() {
       <Proof />
       <Outcomes />
       <Dawn />
-      <div className="dome day">
+      <Day>
         <ServicesSection />
         <Estimate />
         <Process />
         {SITE.showTeam && <Team />}
         <Faq />
-      </div>
+      </Day>
       <ContactSection />
     </>
   );

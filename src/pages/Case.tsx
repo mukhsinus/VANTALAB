@@ -8,10 +8,11 @@ import { presetFrom } from '@/lib/brief';
 import { A } from '@/lib/nav';
 import { span, useProgress } from '@/lib/motion';
 import { track } from '@/lib/track';
+import { Day } from '@/components/site/Day';
 import { Check } from '@/components/site/Check';
 import { ArrowOut, ArrowRight } from '@/components/site/icons';
 import { Screens } from '@/components/site/Screens';
-import { Pull, Rise } from '@/components/site/text';
+import { Pull, Rise, Stop } from '@/components/site/text';
 import { Lost } from '@/sections/Lost';
 
 const PEOPLE_KEY = ['one', 'few', 'many'] as const;
@@ -119,7 +120,8 @@ function View({ item }: { item: Case }) {
                 rel="noopener"
                 className="btn"
                 data-own-cta=""
-                onClick={() => track('case_live', { id: item.id })}>
+                onClick={() => track('case_live', { id: item.id })}
+              >
                 {siteLabel(item, t.work.live)}
                 <ArrowOut />
               </a>
@@ -132,25 +134,37 @@ function View({ item }: { item: Case }) {
         <Show item={item} />
       </header>
 
-      <div className="dome day">
+      <Day>
         <div className="wrap case-body">
           <section>
-            <h2 className="t-3">{c.task}</h2>
+            <h2 className="t-3">
+              {c.task}
+              <Stop />
+            </h2>
             <p className="case-big">{item.task[lang]}</p>
           </section>
           <section>
-            <h2 className="t-3">{c.built}</h2>
+            <h2 className="t-3">
+              {c.built}
+              <Stop />
+            </h2>
             <p className="case-big">{item.built[lang]}</p>
           </section>
           <Detail item={item} />
           {item.check && (
             <section>
-              <h2 className="t-3">{t.proof.self}</h2>
+              <h2 className="t-3">
+                {t.proof.self}
+                <Stop />
+              </h2>
               <Check item={item} from="case" />
             </section>
           )}
           <section>
-            <h2 className="t-3">{c.inside}</h2>
+            <h2 className="t-3">
+              {c.inside}
+              <Stop />
+            </h2>
             <ul className="case-inside">
               {item.inside[lang].map(x => (
                 <li key={x}>{x}</li>
@@ -159,7 +173,10 @@ function View({ item }: { item: Case }) {
           </section>
           {item.figures && (
             <section>
-              <h2 className="t-3">{c.result}</h2>
+              <h2 className="t-3">
+                {c.result}
+                <Stop />
+              </h2>
               <dl className="case-figures">
                 {item.figures.map(f => (
                   <div key={f.label.en}>
@@ -171,7 +188,10 @@ function View({ item }: { item: Case }) {
             </section>
           )}
           <section>
-            <h2 className="t-3">{c.stack}</h2>
+            <h2 className="t-3">
+              {c.stack}
+              <Stop />
+            </h2>
             <p>{item.stack.join(', ')}</p>
           </section>
         </div>
@@ -185,7 +205,7 @@ function View({ item }: { item: Case }) {
             </A>
           </div>
         </div>
-      </div>
+      </Day>
 
       <A to={`/portfolio/${next.id}`} className="next night solid" style={{ '--tint': next.tint } as CSSProperties}>
         <span className="wrap">

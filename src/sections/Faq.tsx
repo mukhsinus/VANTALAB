@@ -27,7 +27,9 @@ export function Faq({ items }: { items?: Answer[] }) {
                   onClick={() => setOpen(on ? -1 : i)}
                 >
                   {item.q}
-                  <Plus />
+                  <span className="faq-mark" data-rest="" data-cost="0.6">
+                    <Plus />
+                  </span>
                 </button>
               </h3>
               <div id={`${id}a${i}`} role="region" aria-labelledby={`${id}q${i}`} className="faq-body">
