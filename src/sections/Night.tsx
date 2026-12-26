@@ -114,6 +114,15 @@ export function Night() {
     };
   }, [near, paint]);
 
+  // A browser keeps only so many GPU pictures alive, and the oldest one is the big hole itself.
+  useEffect(
+    () => () => {
+      sky.current?.dispose();
+      sky.current = null;
+    },
+    [],
+  );
+
   // The sky never stands still, not even when nobody scrolls.
   useEffect(() => {
     if (!on || reducedMotion()) return;
