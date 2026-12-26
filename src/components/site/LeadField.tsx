@@ -1,7 +1,7 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react';
 import { useLang } from '@/i18n';
 import { telegramLink } from '@/data/site';
-import { composeBrief, isEmpty, useBrief } from '@/lib/brief';
+import { composeBrief, useBrief } from '@/lib/brief';
 import { isLocal, normalizeContact, showContact } from '@/lib/contact';
 import { swallow } from '@/lib/fall';
 import { leadText, sendLead, type Lead } from '@/lib/lead';
@@ -15,6 +15,8 @@ interface Props {
   label: string;
   /** The label is only for screen readers: there is no room for it. */
   quiet?: boolean;
+  /** What the page itself knows about the wish, like the project the visitor wants something similar to. */
+  about?: string;
   onSent?: (contact: string) => void;
   field?: Ref<HTMLInputElement>;
 }
@@ -23,7 +25,7 @@ interface Props {
  * The whole request is one field. A number is enough: what the visitor has put together in the estimator
  * and the page they came from go along by themselves.
  */
-export function LeadField({ from, label, quiet, onSent, field }: Props) {
+export function LeadField({ from, label, quiet, about, onSent, field }: Props) {
   const { t, lang } = useLang();
   const c = t.contact;
   const id = useId();
@@ -52,9 +54,12 @@ export function LeadField({ from, label, quiet, onSent, field }: Props) {
       input.current?.focus();
       return;
     }
+    const lines = composeBrief(t, brief);
+    // After the greeting, and only if the estimate does not say the same already.
+    if (about && !lines.includes(about)) lines.splice(lines.length ? 1 : 0, 0, about);
     const lead: Lead = {
       contact,
-      brief: isEmpty(brief) ? undefined : composeBrief(t, brief).join('\n'),
+      brief: lines.join('\n') || undefined,
       trap: trap.current?.value,
       lang,
     };

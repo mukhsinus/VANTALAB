@@ -290,7 +290,7 @@ export const en: Dict = {
     people: { one: 'person', few: 'people', many: 'people' },
     next: 'Next project',
     want: 'I want something similar',
-    wantText: 'The estimate opens pre-filled: adjust the details and send it.',
+    wantText: 'Leave your number and we will send a plan and a quote within one business day.',
     phone: 'On a phone',
     desktop: 'On a computer',
   },

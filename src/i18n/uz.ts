@@ -264,7 +264,7 @@ export const uz: Dict = {
     note: 'Bitta raqam yetarli, qolganini o‘zimiz so‘raymiz.',
     send: 'Arizani yuborish',
     need: 'Raqamni tekshiring. Masalan: 90 123 45 67.',
-    ok: 'Qabul qildik. 1 soatda yozamiz',
+    ok: 'Oldik, 1 soatda yozamiz',
     failTitle: 'Ariza ketmadi, lekin matn saqlandi',
     failText: 'Uni bir bosishda Telegramga yuboring, o‘sha yerda javob beramiz.',
     more: {
@@ -290,7 +290,7 @@ export const uz: Dict = {
     people: { one: 'kishi', few: 'kishi', many: 'kishi' },
     next: 'Keyingi loyiha',
     want: 'Shunga o‘xshash loyiha kerak',
-    wantText: 'Hisob-kitob to‘ldirilgan holda ochiladi: tafsilotlarni to‘g‘rilab, yuborasiz.',
+    wantText: 'Raqamingizni qoldiring, bir ish kunida reja va smeta yuboramiz.',
     phone: 'Telefonda',
     desktop: 'Kompyuterda',
   },

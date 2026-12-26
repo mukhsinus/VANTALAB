@@ -400,12 +400,20 @@
     radial-gradient(80% 130% at 100% 100%, color-mix(in srgb, var(--tint) 62%, transparent), transparent 72%), #000;
   overflow: hidden;
 }
-.want p {
+.want > p {
   max-width: 30rem;
   color: rgb(var(--fg) / 0.84);
 }
 .want .btn {
   margin-top: 0.75rem;
+}
+.want .lead {
+  --lh: 4.25rem;
+  width: min(100%, 31rem);
+  margin-top: 0.75rem;
+}
+.want .lead-line {
+  font-size: 1.4rem;
 }
 
 .next {

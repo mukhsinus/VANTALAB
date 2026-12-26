@@ -11,6 +11,7 @@ import { track } from '@/lib/track';
 import { Day } from '@/components/site/Day';
 import { Check } from '@/components/site/Check';
 import { ArrowOut, ArrowRight } from '@/components/site/icons';
+import { LeadField } from '@/components/site/LeadField';
 import { Screens } from '@/components/site/Screens';
 import { Pull, Rise, Stop } from '@/components/site/text';
 import { Lost } from '@/sections/Lost';
@@ -199,7 +200,8 @@ function View({ item }: { item: Case }) {
           <div className="want night" data-own-cta="">
             <Pull>{c.want}</Pull>
             <p>{c.wantText}</p>
-            <A to="/#estimate" className="btn" onClick={want}>
+            <LeadField from="case" label={t.contact.phone} about={t.estimate.msg.like.replace('{x}', item.name)} />
+            <A to="/#estimate" className="link" onClick={want}>
               {t.cta.estimate}
               <ArrowRight />
             </A>
